@@ -8,7 +8,9 @@
 //  El anfitrión corre el motor y los bots. Los invitados solo mandan sus
 //  acciones y reciben la partida "redactada" (sin ver manos ajenas ni el mazo).
 //  PeerJS usa su servidor público gratuito solo para presentar a los navegadores;
-//  la partida viaja directo entre ellos.
+//  la partida viaja directo entre ellos. No hay servidor de relevo (TURN): los de
+//  PeerJS ya no existen. Si el canal del invitado no abre, el anfitrión lo llama de
+//  vuelta (DIAL_BACK_MS), porque con algunos routers solo conecta uno de los dos sentidos.
 // ============================================================================
 
 import Peer, { type DataConnection } from 'peerjs';
@@ -101,8 +103,11 @@ const PING_MS = 2000;
 const TIMEOUT_MS = 10000;
 /** Invitado: tiempo máximo para entrar la primera vez. */
 const CONNECT_MS = 15000;
-/** Invitado sin conexión: un intento de reconexión cada RETRY_MS, hasta GIVE_UP_MS. */
-const RETRY_MS = 5000;
+/** Anfitrión: si el canal que abrió un invitado no conecta en este tiempo, lo llama de vuelta. */
+const DIAL_BACK_MS = 3000;
+/** Invitado sin conexión: un intento de reconexión cada RETRY_MS, hasta GIVE_UP_MS.
+ *  Deja tiempo para que llegue la llamada de vuelta del anfitrión (DIAL_BACK_MS). */
+const RETRY_MS = 8000;
 const GIVE_UP_MS = 120000;
 const MAX_PLAYERS = 6;
 
@@ -228,10 +233,20 @@ export class HostRoom extends Observable {
     return this.guests.filter((g) => g.connected).length;
   }
 
-  private accept(conn: DataConnection): void {
+  private accept(conn: DataConnection, canDialBack = true): void {
     conn.on('data', (raw) => this.receive(conn, raw as ToHost));
     conn.on('close', () => this.drop(conn));
     conn.on('error', () => this.drop(conn));
+    // Hay routers que botan los paquetes que llegan antes de que su propio lado haya
+    // escrito, y la conexión directa depende de quién escribe primero. Quien contesta
+    // la llamada recibe antes las direcciones del otro y escribe primero. Si el canal
+    // del invitado no abre, lo llamamos de vuelta: así el que contesta es él.
+    if (!canDialBack) return;
+    window.setTimeout(() => {
+      const peer = this.peer;
+      if (conn.open || !peer || peer.destroyed || peer.disconnected) return;
+      this.accept(peer.connect(conn.peer, { reliable: true }), false);
+    }, DIAL_BACK_MS);
   }
 
   private receive(conn: DataConnection, msg: ToHost): void {
@@ -413,7 +428,10 @@ export class GuestLink extends Observable {
   state: GameState | null = null;
   lastError: { id: number; text: string } | null = null;
   private peer: Peer | null = null;
+  /** Canal con el anfitrión, ya abierto (null mientras se negocia). */
   private conn: DataConnection | null = null;
+  /** Canales que aún se negocian: el que abrimos nosotros y, si no conecta, el que abre el anfitrión de vuelta. */
+  private pending: DataConnection[] = [];
   private token = guestToken();
   private errId = 0;
   private lastSeen = Date.now();
@@ -463,7 +481,12 @@ export class GuestLink extends Observable {
     const peer = new Peer({ debug: 0 });
     this.peer = peer;
     peer.on('open', () => {
-      if (peer === this.peer) this.connect(peer);
+      if (peer === this.peer) this.watch(peer.connect(PREFIX + this.code, { reliable: true }));
+    });
+    // El anfitrión nos llama de vuelta cuando nuestro canal no abre (ver HostRoom.accept).
+    peer.on('connection', (conn) => {
+      if (peer === this.peer && !this.conn && conn.peer === PREFIX + this.code) this.watch(conn);
+      else conn.close();
     });
     peer.on('disconnected', () => {
       if (peer === this.peer && !peer.destroyed) peer.reconnect();
@@ -473,31 +496,38 @@ export class GuestLink extends Observable {
     });
   }
 
-  private connect(peer: Peer): void {
-    const conn = peer.connect(PREFIX + this.code, { reliable: true });
-    this.conn = conn;
+  /** Sigue un canal con el anfitrión. El primero que abre queda como canal de la partida y los demás se cierran. */
+  private watch(conn: DataConnection): void {
+    this.pending.push(conn);
     conn.on('open', () => {
-      if (conn !== this.conn) return;
+      if (!this.pending.includes(conn)) return; // descartado o de un intento anterior
+      const others = this.pending.filter((c) => c !== conn);
+      this.pending = [];
+      for (const c of others) c.close();
+      this.conn = conn;
       this.lastSeen = Date.now();
       conn.send({ t: 'hello', name: this.name, token: this.token } satisfies ToHost);
     });
     conn.on('data', (raw) => {
       if (conn === this.conn) this.receive(raw as ToGuest);
     });
-    conn.on('close', () => {
+    const gone = () => {
       if (conn === this.conn) this.lost();
-    });
-    conn.on('error', () => {
-      if (conn === this.conn) this.lost();
-    });
+      // Un canal que no llegó a abrir solo sale de la lista: el latido decide si rendirse.
+      else this.pending = this.pending.filter((c) => c !== conn);
+    };
+    conn.on('close', gone);
+    conn.on('error', gone);
   }
 
-  /** Suelta el peer y la conexión actuales sin disparar reconexiones. */
+  /** Suelta el peer y los canales actuales sin disparar reconexiones. */
   private teardown(): void {
-    const { peer, conn } = this;
+    const { peer, conn, pending } = this;
     this.peer = null;
     this.conn = null;
+    this.pending = [];
     conn?.close();
+    for (const c of pending) c.close();
     peer?.destroy();
   }
 
