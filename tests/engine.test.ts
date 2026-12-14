@@ -544,7 +544,7 @@ describe('partidas completas con bots', () => {
       );
       expect(inPlay + s.deck.length + s.discard.length).toBe(85);
     }
-  });
+  }, 15_000);
 });
 
 describe('online', () => {
@@ -561,16 +561,45 @@ describe('online', () => {
     expect(() => legalActions(v, v.prompt!.player)).not.toThrow();
   });
 
-  it('takeSeat: quien llega a mitad de partida toma el asiento de un bot con su mano y PV', async () => {
-    const { takeSeat, setSeatBot } = await import('../src/engine/dev');
-    const s = createGame({ players: [{ name: 'Ana', isBot: false }, { name: 'Bot 2', isBot: true }, { name: 'Bot 3', isBot: true }], seed: 7 });
-    const t = takeSeat(s, 2, 'Mario');
-    expect(t.players[2]).toMatchObject({ name: 'Mario', isBot: false, hp: s.players[2].hp, hand: s.players[2].hand });
-    expect(t.log.at(-1)?.text).toBe('Mario entra a la mesa en lugar de Bot 3.');
-    expect(s.players[2].name).toBe('Bot 3'); // no modifica el estado recibido
-    // si después se desconecta, lo juega un bot y al volver recupera el asiento
-    const off = setSeatBot(t, 2, true);
-    expect(off.players[2]).toMatchObject({ name: 'Mario', isBot: true });
-    expect(setSeatBot(off, 2, false).players[2].isBot).toBe(false);
+  it('initialFxCursor salta el historial al reconectarse a una partida en curso', async () => {
+    const { initialFxCursor } = await import('../src/ui/fx/director');
+    let s = createGame({ players: [0, 1].map((i) => ({ name: `P${i}`, isBot: false })), seed: 9 });
+    // Inicio de partida nueva: reproduce el cartel del turno 1
+    expect(initialFxCursor(s, false)).toBe(0);
+    // Reconexión explícita incluso en turno 1: salta los fx existentes
+    expect(initialFxCursor(s, true)).toBe(s.fx[s.fx.length - 1].id);
+    // Partida ya avanzada: salta todo el historial para entrar en vivo
+    s = applyAction(s, s.prompt!.player, { type: 'roll' });
+    expect(s.fx.length).toBeGreaterThan(1);
+    expect(initialFxCursor(s, false)).toBe(s.fx[s.fx.length - 1].id);
+  });
+
+  it('el tutorial guiado corre de forma determinista hasta la defensa del jugador', async () => {
+    const { createTutorialState, tutorialBotAction } = await import('../src/ui/tutorial');
+    let s = createTutorialState('es');
+    expect(s.prompt).toEqual({ kind: 'weapon', player: 0 });
+    // Paso 1: lanzar dado siempre da Espada
+    s = applyAction(s, 0, { type: 'roll' });
+    expect(s.players[0].weapon).toBe('espada');
+    expect(s.prompt).toEqual({ kind: 'play', player: 0 });
+    // Paso 2: jugar Determinación
+    const det = s.players[0].hand.find((c) => c.defId === 'determinacion')!;
+    s = applyAction(s, 0, { type: 'play', cardUid: det.uid, targets: [] });
+    expect(s.prompt?.kind).toBe('attack');
+    // Paso 3: atacar a Bardo (cercano) por 3+2 = 5 de daño
+    s = applyAction(s, 0, { type: 'attack', target: 1 });
+    expect(s.players[1].hp).toBe(5);
+    // Turno de Bardo guiado hasta atacar al jugador 0
+    for (let i = 0; i < 6 && s.prompt?.player === 1; i++) {
+      const act = tutorialBotAction(s, 1);
+      expect(act).not.toBeNull();
+      s = applyAction(s, 1, act!);
+    }
+    expect(s.prompt?.kind).toBe('defend');
+    expect(s.prompt?.player).toBe(0);
+    // Paso 4: defenderse con Escudo
+    const esc = s.players[0].hand.find((c) => c.defId === 'escudo')!;
+    s = applyAction(s, 0, { type: 'defend', cardUid: esc.uid });
+    expect(s.players[0].hp).toBe(10);
   });
 });

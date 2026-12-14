@@ -1,9 +1,9 @@
 {
   "name": "juego-de-armas-desarmado",
   "private": true,
-  "version": "0.4.4",
+  "version": "0.5.0",
   "type": "module",
-  "description": "Versión digital del juego de cartas Juego de Armas: Desarmado",
+  "description": "Versión digital del juego de cartas Desarmado",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -9,6 +9,7 @@ import type { NetMode } from './useMatch';
 
 type Screen =
   | { k: 'setup' }
+  | { k: 'tutorial'; id: number }
   | { k: 'gallery' }
   | { k: 'compendium' }
   | { k: 'join'; code: string; auto: string | null }
@@ -47,6 +48,17 @@ export function App() {
   };
 
   switch (screen.k) {
+    case 'tutorial':
+      return (
+        <GameScreen
+          key={`tut-${screen.id}`}
+          config={{ id: screen.id, setup: { players: [] }, dev: false }}
+          net={{ kind: 'local' }}
+          tutorial
+          onExit={toSetup}
+          onRematch={() => setScreen({ k: 'tutorial', id: Date.now() })}
+        />
+      );
     case 'gallery':
       return <Gallery onBack={toSetup} />;
     case 'compendium':
@@ -124,6 +136,7 @@ export function App() {
         <Setup
           onStart={(config) => setScreen({ k: 'game', config, net: { kind: 'local' } })}
           onOnline={(hostName, dev, deckCounts) => setScreen({ k: 'host', room: new HostRoom(hostName), dev, deckCounts })}
+          onTutorial={() => setScreen({ k: 'tutorial', id: Date.now() })}
           onGallery={() => setScreen({ k: 'gallery' })}
           onCompendium={() => setScreen({ k: 'compendium' })}
         />

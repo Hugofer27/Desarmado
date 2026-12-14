@@ -38,11 +38,13 @@ function load(): { count: number; seats: SeatForm[]; dev: boolean } {
 export function Setup({
   onStart,
   onOnline,
+  onTutorial,
   onGallery,
   onCompendium,
 }: {
   onStart: (c: MatchConfig) => void;
   onOnline: (hostName: string, dev: boolean, deckCounts?: Record<string, number>) => void;
+  onTutorial: () => void;
   onGallery: () => void;
   onCompendium: () => void;
 }) {
@@ -85,13 +87,88 @@ export function Setup({
         <div className="setup__lang">
           <LangToggle />
         </div>
-        <div className="logo">
-          <Sprite name="hacha" scale={5} className="logo__l" />
-          <div>
-            <h1 className="title">{t.gameTitle}</h1>
-            <div className="title__sub">{t.gameSub}</div>
-          </div>
-          <Sprite name="espada" scale={5} className="logo__r" />
+        <div className="hero-plaque">
+          <svg
+            className="hero-plaque__svg"
+            viewBox="0 0 180 54"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern id="plaqueDither" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="4" height="4" fill="#3b151e" />
+                <rect x="0" y="0" width="2" height="2" fill="#2e1018" />
+                <rect x="2" y="2" width="2" height="2" fill="#2e1018" />
+              </pattern>
+            </defs>
+            {/* Sombra dura pixelada */}
+            <polygon
+              transform="translate(0 2)"
+              fill="rgba(0,0,0,0.45)"
+              points="83,0 97,0 97,2 105,2 105,4 113,4 113,5 164,5 164,8 169,8 169,12 173,12 173,19 176,19 176,22 179,22 179,30 176,30 176,33 173,33 173,40 169,40 169,44 164,44 164,47 113,47 113,48 105,48 105,50 97,50 97,52 83,52 83,50 75,50 75,48 67,48 67,47 16,47 16,44 11,44 11,40 7,40 7,33 4,33 4,30 1,30 1,22 4,22 4,19 7,19 7,12 11,12 11,8 16,8 16,5 67,5 67,4 75,4 75,2 83,2"
+            />
+            {/* Contorno exterior */}
+            <polygon
+              fill="#120e1c"
+              points="83,0 97,0 97,2 105,2 105,4 113,4 113,5 164,5 164,8 169,8 169,12 173,12 173,19 176,19 176,22 179,22 179,30 176,30 176,33 173,33 173,40 169,40 169,44 164,44 164,47 113,47 113,48 105,48 105,50 97,50 97,52 83,52 83,50 75,50 75,48 67,48 67,47 16,47 16,44 11,44 11,40 7,40 7,33 4,33 4,30 1,30 1,22 4,22 4,19 7,19 7,12 11,12 11,8 16,8 16,5 67,5 67,4 75,4 75,2 83,2"
+            />
+            {/* Marco dorado forjado (sombra bronce base) */}
+            <polygon
+              fill="#b07a1e"
+              points="84,1 96,1 96,3 104,3 104,5 112,5 112,6 163,6 163,9 168,9 168,13 172,13 172,20 175,20 175,23 178,23 178,29 175,29 175,32 172,32 172,39 168,39 168,43 163,43 163,46 112,46 112,47 104,47 104,49 96,49 96,51 84,51 84,49 76,49 76,47 68,47 68,46 17,46 17,43 12,43 12,39 8,39 8,32 5,32 5,29 2,29 2,23 5,23 5,20 8,20 8,13 12,13 12,9 17,9 17,6 68,6 68,5 76,5 76,3 84,3"
+            />
+            {/* Cara principal dorada */}
+            <polygon
+              fill="#f2c94c"
+              points="84,1 96,1 96,3 104,3 104,5 112,5 112,6 163,6 163,9 168,9 168,13 171,13 171,20 174,20 174,23 177,23 177,28 174,28 174,31 171,31 171,38 167,38 167,42 162,42 162,45 111,45 111,46 103,46 103,48 95,48 95,50 85,50 85,48 77,48 77,46 69,46 69,45 18,45 18,42 13,42 13,38 9,38 9,31 6,31 6,28 3,28 3,23 6,23 6,20 9,20 9,13 13,13 13,9 18,9 18,6 68,6 68,5 76,5 76,3 84,3"
+            />
+            {/* Brillo superior metálico */}
+            <rect x="84" y="1" width="12" height="1" fill="#fbe28c" />
+            <rect x="76" y="3" width="8" height="1" fill="#fbe28c" />
+            <rect x="96" y="3" width="8" height="1" fill="#fbe28c" />
+            <rect x="68" y="5" width="8" height="1" fill="#fbe28c" />
+            <rect x="104" y="5" width="8" height="1" fill="#fbe28c" />
+            <rect x="17" y="6" width="51" height="1" fill="#fbe28c" />
+            <rect x="112" y="6" width="51" height="1" fill="#fbe28c" />
+            <rect x="2" y="23" width="3" height="1" fill="#fbe28c" />
+            <rect x="175" y="23" width="3" height="1" fill="#fbe28c" />
+            {/* Canal oscuro interior */}
+            <polygon
+              fill="#120e1c"
+              points="69,8 111,8 111,9 160,9 160,12 165,12 165,16 168,16 168,22 171,22 171,30 168,30 168,36 165,36 165,40 160,40 160,43 111,43 111,44 69,44 69,43 20,43 20,40 15,40 15,36 12,36 12,30 9,30 9,22 12,22 12,16 15,16 15,12 20,12 20,9 69,9"
+            />
+            {/* Campo carmesí heráldico tramado */}
+            <polygon
+              fill="url(#plaqueDither)"
+              points="70,9 110,9 110,10 159,10 159,13 164,13 164,17 167,17 167,23 170,23 170,29 167,29 167,35 164,35 164,39 159,39 159,42 110,42 110,43 70,43 70,42 21,42 21,39 16,39 16,35 13,35 13,29 10,29 10,23 13,23 13,17 16,17 16,13 21,13 21,10 70,10"
+            />
+            {/* Borde interior grabado bronce y sombra superior */}
+            <rect x="70" y="9" width="40" height="1" fill="#210910" />
+            <rect x="21" y="10" width="49" height="1" fill="#210910" />
+            <rect x="110" y="10" width="49" height="1" fill="#210910" />
+            <rect x="22" y="11" width="136" height="1" fill="#7a4a2a" opacity="0.6" />
+            <rect x="22" y="40" width="136" height="1" fill="#b07a1e" opacity="0.65" />
+            {/* Gema rubí en la corona superior */}
+            <rect x="87" y="2" width="6" height="5" fill="#120e1c" />
+            <rect x="88" y="3" width="4" height="3" fill="#e04848" />
+            <rect x="88" y="3" width="2" height="1" fill="#f6eedc" />
+            <rect x="90" y="5" width="2" height="1" fill="#922637" />
+            {/* Remache dorado en la punta inferior */}
+            <rect x="88" y="45" width="4" height="4" fill="#120e1c" />
+            <rect x="89" y="46" width="2" height="2" fill="#fbe28c" />
+            <rect x="90" y="47" width="1" height="1" fill="#b07a1e" />
+            {/* Remaches laterales en las alas */}
+            <rect x="4" y="25" width="2" height="2" fill="#fbe28c" />
+            <rect x="4" y="27" width="2" height="1" fill="#b07a1e" />
+            <rect x="174" y="25" width="2" height="2" fill="#fbe28c" />
+            <rect x="174" y="27" width="2" height="1" fill="#b07a1e" />
+            {/* Remaches en las 4 esquinas escalonadas */}
+            <rect x="15" y="10" width="2" height="2" fill="#fbe28c" />
+            <rect x="163" y="10" width="2" height="2" fill="#fbe28c" />
+            <rect x="15" y="40" width="2" height="2" fill="#fbe28c" />
+            <rect x="163" y="40" width="2" height="2" fill="#fbe28c" />
+          </svg>
+          <h1 className="title hero-plaque__title">{t.gameTitle}</h1>
         </div>
         <p className="setup__sub">{t.setupSub}</p>
 
@@ -238,6 +315,15 @@ export function Setup({
             </button>
           </div>
           <div className="setup__links">
+            <button
+              className="btn btn--small"
+              onClick={() => {
+                tap();
+                onTutorial();
+              }}
+            >
+              {t.howToPlay}
+            </button>
             <button
               className="btn btn--small"
               onClick={() => {
