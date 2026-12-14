@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Hugo y Mario, amigos y co-diseñadores del juego de cartas físico "Juego de Armas: Desarmado". Lo juegan en navegador de PC/laptop, entre ellos (online más adelante) o contra bots, para probar reglas y cartas nuevas. Ambos editan el código con asistentes de IA distintos (Claude, otros).
+Hugo y Mario, amigos y co-diseñadores del juego de cartas físico "Desarmado". Lo juegan en navegador de PC/laptop, entre ellos (online más adelante) o contra bots, para probar reglas y cartas nuevas. Ambos editan el código con asistentes de IA distintos (Claude, otros).
 
 ## Product Purpose
 
@@ -34,7 +34,7 @@ Es el juego propio de dos amigos, con sus reglas exactas (`REGLAS.md`), no un cl
 
 ## Brand Commitments
 
-- Nombre: "Juego de Armas: Desarmado".
+- Nombre: "Desarmado".
 - Pixel art, animaciones y efectos de sonido; referencia de tono: roguelikes de cartas sencillos (pedido explícito de Hugo), sin copiar arte, personajes ni nombres de ningún juego existente.
 - Todo el texto del juego en español.
 

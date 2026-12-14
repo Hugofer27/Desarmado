@@ -1,5 +1,5 @@
 ---
-name: Juego de Armas: Desarmado
+name: Desarmado
 description: Riña de taberna en pixel art alrededor de una mesa redonda vista desde arriba.
 colors:
   outline: "#120e1c"
@@ -86,7 +86,7 @@ components:
     textColor: "{colors.ink-dark}"
 ---
 
-# Juego de Armas: Desarmado — sistema visual
+# Desarmado — sistema visual
 
 ## Overview
 

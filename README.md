@@ -1,10 +1,11 @@
-# Juego de Armas: Desarmado
+# Desarmado
 
 Versión digital del juego de cartas de Mario y Hugo, para jugarlo, probar cartas nuevas y balancearlo.
 
-**Jugar ahora:** <https://hugofer27.github.io/JuegoDeArmas/>
+**Jugar ahora:** <https://hugofer27.github.io/Desarmado/>
 
-- **Reglas:** [REGLAS.md](REGLAS.md) (v0.1).
+- **Reglas:** [REGLAS.md](REGLAS.md) (v0.5).
+- **¿Primera vez?** En el inicio, **Cómo jugar** abre un tutorial guiado sobre la mesa real.
 - **Para programar (o pedirle cambios a una IA):** [AGENTS.md](AGENTS.md).
 
 ## Jugar online con amigos
@@ -34,9 +35,12 @@ Abre <http://localhost:5173>.
 
 ## Cómo se juega en pantalla
 
+- **Cómo jugar** (en el inicio): tutorial interactivo paso a paso. En plena partida, el botón **?** abre una guía rápida de reglas, armas y cartas.
+- **Idioma**: español o inglés, con el botón del inicio.
 - **Ritmo**: arriba a la derecha eliges **Cine** (animaciones completas) o **Rápido** (para probar sin esperar). **Espacio** salta la animación en curso. Al lado, los botones de música y efectos.
 - **Inicio:** eliges de 2 a 6 jugadores, cada uno Humano o Bot. Con varios humanos se juega en la misma pantalla y la mano se tapa al cambiar de jugador.
-- **Fase Arma:** "Lanzar dado" o "No lanzar".
+- **Fases del turno:** arriba se marca en qué fase va el turno. Al lado, y en la pila de la mesa, se consulta el descarte (de la carta más reciente a la más antigua).
+- **Fase Arma:** "Lanzar dado" (gratis, todos los turnos) o "No lanzar".
 - **Fase Jugar:** las cartas jugables brillan en verde. Haz clic en una carta y después en el objetivo (los asientos válidos brillan en rojo). Las cartas sin objetivo se confirman con un segundo clic o con "Jugar".
 - **Te atacan:** aparece un aviso rojo con el daño. Tus defensas útiles brillan en azul. Haz clic en una o pulsa "Recibir golpe".
 - **Mesa:** cada rival muestra vida (corazones), armadura (escuditos azules), arma con su daño cercano/lejano, y si está cercano o lejano respecto a ti. En tu tablero, las maldiciones están a la izquierda y las bendiciones a la derecha.
@@ -78,13 +82,16 @@ Juega partidas bot contra bot y muestra el porcentaje de victorias por arma, el 
 
 - **v0.1** (noviembre 2026): juego local completo con pixel art, animaciones y sonido.
 - **v0.2**: **el juego ya funciona online.** Podemos jugar juntos solo con un link, como en Duel Links: uno crea la sala, le manda el link al otro y listo. También tiene el Compendio de cartas y se publica solo en GitHub Pages.
+- **v0.3**: baraja Test 2 (85 cartas) como estándar, ajustes de Garrote, Daga y Hacha, tipografía nueva y botón Copiar baraja en el Compendio.
+- **v0.4**: dado de armas gratis y opcional cada turno, idioma español/inglés, vista móvil, fases del turno y descarte a la vista. Online: reconexión automática y entrar a mitad de partida.
+- **v0.5** (diciembre 2026): tutorial interactivo **Cómo jugar**, guía rápida (**?**) en plena partida, placa con el título DESARMADO, rótulo Cercano/Lejano más grande y, al reconectarse online, se entra directo a la partida en vivo sin repetir animaciones.
 - Hasta ahora se usaron unos **50 USD de API** (Claude) para desarrollarlo.
 
 ## Lo que aprendimos en las primeras partidas
 
 - **Falta balance y variedad.** El juego se siente monótono y lento: hay que trabajar el balance y sumar dinámicas nuevas.
 - **Vale la pena una versión solo para 2 personas.** Con 2 jugadores todos son cercanos y varias cartas pierden sentido; un modo pensado para 2 podría ser el más jugado entre nosotros.
-- **Tirar el dado estando armado casi nunca tiene sentido.** Pierdes tu carta del turno y eso es demasiado tiempo perdido. Hay que cambiar el costo (por ejemplo, que solo pierdas la carta si sacas el arma que ya tenías).
+- **Tirar el dado estando armado casi nunca tiene sentido.** Pierdes tu carta del turno y eso es demasiado tiempo perdido. *(Resuelto en v0.4.0: el dado es gratis y opcional en todos los turnos.)*
 - **El Arco es malísimo.** Con 2 o 3 jugadores no hay lejanos, así que casi siempre pega 1.
 
 ## Cartas nuevas propuestas
@@ -111,7 +118,7 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
 
 1. ✅ **Jugar online.** Sala con link; cada uno desde su computadora.
 2. ✅ **Galería de cartas.** Compendio con el % de victorias estimado de cada carta.
-3. ⏳ **Balance y variedad.** Ajustar las cartas más fuertes y más débiles, arreglar el dado estando armado y el Arco, y sumar las cartas nuevas propuestas.
+3. ⏳ **Balance y variedad.** Ajustar las cartas más fuertes y más débiles, arreglar el Arco, y sumar las cartas nuevas propuestas.
 4. ⏳ **Versión para 2 jugadores.** Reglas pensadas para 2 (por ejemplo, poder acercarse o alejarse como acción).
 5. ⏳ **Crear cartas fácil.** Un editor dentro del juego para inventar una carta (nombre, tipo, texto, copias y arte) y probarla en una partida sin tocar código.
 
@@ -121,8 +128,8 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
 2. Bajas el proyecto y lo corres:
 
    ```bash
-   git clone https://github.com/Hugofer27/JuegoDeArmas.git
-   cd JuegoDeArmas
+   git clone https://github.com/Hugofer27/Desarmado.git
+   cd Desarmado
    npm install
    npm run dev
    ```
@@ -131,10 +138,13 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
 
    ```bash
    npm test
+   npm run build
    git add -A
    git commit -m "Nueva carta: Bomba de Humo"
    git pull --rebase
    git push
    ```
 
-Cada push a `main` publica el juego solo en <https://hugofer27.github.io/JuegoDeArmas/> en un par de minutos (pestaña **Actions** en GitHub para ver el avance). Si los tests fallan, no se publica.
+Cada push a `main` publica el juego solo en <https://hugofer27.github.io/Desarmado/> en un par de minutos (pestaña **Actions** en GitHub para ver el avance). Si los tests **o el build** fallan, no se publica: `npm test` solo prueba el motor, y `npm run build` además revisa los tipos de TypeScript de todo el juego.
+
+**Si trabajas en una rama** (por ejemplo `v0.5`) y traes `main` con un merge, corre otra vez `npm test` y `npm run build` antes de subir: al resolver conflictos es fácil quedarse con una mitad de cada lado y que el juego deje de compilar.

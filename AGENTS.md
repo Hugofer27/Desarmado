@@ -4,7 +4,7 @@ Este archivo vale para cualquier asistente (Claude, ChatGPT, Gemini, Copilot, Cu
 
 ## Qué es
 
-Versión digital del juego de cartas **Juego de Armas: Desarmado** (2 a 6 jugadores, último en pie gana), diseñado por Hugo y Mario. El objetivo es **probar y balancear reglas y cartas nuevas**, no hacer un producto pulido. Prioridad: jugabilidad > visual.
+Versión digital del juego de cartas **Desarmado** (2 a 6 jugadores, último en pie gana), diseñado por Hugo y Mario. El objetivo es **probar y balancear reglas y cartas nuevas**, no hacer un producto pulido. Prioridad: jugabilidad > visual.
 
 ## Reglas del juego
 
@@ -117,14 +117,14 @@ Edita `src/engine/weapons.ts` (daño `near`/`far` y rasgos) y la tabla de la sec
 
 ## Publicación
 
-Cada push a `main` corre `.github/workflows/pages.yml`: tests, build y publicación en <https://hugofer27.github.io/JuegoDeArmas/>. Si los tests fallan, no se publica.
+Cada push a `main` corre `.github/workflows/pages.yml`: tests, build y publicación en <https://hugofer27.github.io/Desarmado/>. Si los tests o el build fallan, no se publica (el build incluye `tsc`: un error de tipos en la UI también lo frena).
 
 ## Convenciones
 
 - Todo el texto que ve el jugador, los comentarios y la documentación: **en español**.
 - Identificadores de código en inglés (`applyAction`, `hand`); ids de cartas en español (`ataque_simple`).
 - Cambios pequeños y enfocados. No reescribas archivos enteros si no hace falta.
-- Antes de entregar: `npm test` y `npm run typecheck` sin errores.
+- Antes de entregar: `npm test` y `npm run typecheck` sin errores. Después de un merge con conflictos, también `npm run build`.
 - No agregues dependencias sin necesidad.
 
 ## Hoja de ruta

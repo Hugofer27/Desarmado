@@ -2,7 +2,7 @@
 //  JUEGO ONLINE (P2P)
 // ============================================================================
 //  El anfitrión crea una sala con un código (p. ej. K7QX2) y comparte un link
-//  ...JuegoDeArmas/#sala=K7QX2. Los invitados abren el link y se conectan
+//  .../#sala=K7QX2. Los invitados abren el link y se conectan
 //  directo al navegador del anfitrión (WebRTC vía PeerJS).
 //
 //  El anfitrión corre el motor y los bots. Los invitados solo mandan sus

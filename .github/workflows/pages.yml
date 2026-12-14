@@ -1,9 +1,13 @@
 # Publica el juego en GitHub Pages en cada push a main.
-# Resultado: https://hugofer27.github.io/JuegoDeArmas/
+# Resultado: https://hugofer27.github.io/Desarmado/
+# En cada pull request hacia main corre los mismos tests y build, sin publicar:
+# así un PR que no compila se ve en rojo antes de aceptarlo.
 name: Publicar en GitHub Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -13,7 +17,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,11 +32,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
