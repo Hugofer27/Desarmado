@@ -28,6 +28,7 @@ import {
   type TipSide,
 } from './components';
 import { DevPanel } from './DevPanel';
+import { CardTypesGuide, HelpModal, ProximityGuide, WeaponsGuide } from './HelpModal';
 import { shownPlayers, useDirector } from './fx/director';
 import { FxLayer, makeBurst, useEffects, type Pt } from './fx/FxLayer';
 import {
@@ -45,6 +46,7 @@ import { Sprite } from './pixel/Sprite';
 import { PALETTE } from './pixel/sprites';
 import { Scene } from './Scene';
 import { updateSettings, useSettings } from './settings';
+import { createTutorialState, tutorialBotAction, type TutorialStage } from './tutorial';
 import { useMatch, type NetMode } from './useMatch';
 import { useRoom } from '../net/room';
 import type { MatchConfig } from './Setup';
@@ -58,11 +60,13 @@ export function GameScreen({
   onExit,
   onRematch,
   net = { kind: 'local' },
+  tutorial = false,
 }: {
   config: MatchConfig;
   onExit: () => void;
   onRematch: () => void;
   net?: NetMode;
+  tutorial?: boolean;
 }) {
   const guestLink = net.kind === 'guest' ? net.link : null;
   useRoom(guestLink);
@@ -70,6 +74,9 @@ export function GameScreen({
   const { lang, t } = useT();
   const [paused, setPaused] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tutStage, setTutStage] = useState<TutorialStage>(0);
+  const [tutIntroPage, setTutIntroPage] = useState<0 | 1 | 2>(0);
   const [inspected, setInspected] = useState<PlayerId | null>(null);
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
@@ -79,9 +86,18 @@ export function GameScreen({
   }, []);
   const isMobile = winW <= 820;
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tutorialInit = useMemo(() => (tutorial ? createTutorialState(lang) : undefined), [tutorial]);
+  const tutPaused = tutorial && (tutStage === 0 || tutStage === 5);
+
   const { state: s, dispatch, setState, undo, canUndo, error, setError } = useMatch(
     config,
-    { botDelay: settings.speed === 'cine' ? 420 : 110, paused },
+    {
+      botDelay: settings.speed === 'cine' ? 420 : 110,
+      paused: paused || tutPaused,
+      initialState: tutorialInit,
+      botOverride: tutorial ? tutorialBotAction : undefined,
+    },
     net,
   );
   const online = net.kind !== 'local';
@@ -118,7 +134,9 @@ export function GameScreen({
   // ---------------------------------------------------------------- efectos de cada evento
   const fxItems = useEffects();
   const [lunge, setLunge] = useState<{ pid: PlayerId; dx: number; dy: number } | null>(null);
-  const [shownRoll, setShownRoll] = useState<{ player: PlayerId; weapon: WeaponId } | null>(null);
+  const [shownRoll, setShownRoll] = useState<{ player: PlayerId; weapon: WeaponId } | null>(() =>
+    s.lastRoll ? { player: s.lastRoll.player, weapon: s.lastRoll.weapon } : null,
+  );
 
   const onFx = useCallback(
     (fx: Fx, d: number) => {
@@ -281,12 +299,28 @@ export function GameScreen({
     [fxItems.add, pt, s.players, viewer, lang, t],
   );
 
-  const director = useDirector(s, settings.speed, viewer, onFx);
+  const director = useDirector(s, settings.speed, viewer, onFx, Boolean(guestLink?.rejoined) || tutorial);
   const { current, busy } = director;
   useEffect(() => setPaused(busy), [busy]);
   useEffect(() => {
     if (current?.kind !== 'attack') setLunge(null);
   }, [current]);
+
+  // Avanza las etapas de la partida guiada conforme el jugador completa cada acción real.
+  useEffect(() => {
+    if (!tutorial || busy) return;
+    if (tutStage === 1 && (s.turn.player !== 0 || s.prompt?.kind !== 'weapon')) {
+      setTutStage(s.prompt?.kind === 'play' ? 2 : s.prompt?.kind === 'attack' ? 3 : 'waitDefend');
+    } else if (tutStage === 2 && (s.turn.player !== 0 || s.prompt?.kind !== 'play')) {
+      setTutStage(s.prompt?.kind === 'attack' ? 3 : 'waitDefend');
+    } else if (tutStage === 3 && s.turn.player !== 0) {
+      setTutStage('waitDefend');
+    } else if (tutStage === 'waitDefend' && s.prompt?.kind === 'defend' && s.prompt.player === 0) {
+      setTutStage(4);
+    } else if (tutStage === 4 && !(s.prompt?.kind === 'defend' && s.prompt.player === 0)) {
+      setTutStage(5);
+    }
+  }, [tutorial, busy, tutStage, s]);
 
   const shown = useMemo(() => shownPlayers(s, current, director.queue), [s, current, director.queue]);
 
@@ -542,9 +576,37 @@ export function GameScreen({
   const danger = !meShown.eliminated && meShown.hp > 0 && meShown.hp <= 3 && !me.isBot;
   const winner = s.result?.winner ?? null;
   const inspectedPlayer = inspected !== null && !shown[inspected]?.eliminated ? shown[inspected] : null;
+  const tutFocusClass = !tutorial
+    ? ''
+    : tutStage === 0
+      ? tutIntroPage === 0
+        ? ' tut-focus--prox'
+        : tutIntroPage === 1
+          ? ' tut-focus--weapons'
+          : ''
+      : tutStage === 1
+        ? ' tut-focus--actions'
+        : tutStage === 2
+          ? ' tut-focus--hand'
+          : tutStage === 3
+            ? ' tut-focus--targets'
+            : tutStage === 4
+              ? ' tut-focus--defend'
+              : '';
+  const tutBar = !tutorial || tutStage === 0 || tutStage === 5
+    ? null
+    : tutStage === 1
+      ? { title: t.tutStep1Title, body: t.tutStep1Body }
+      : tutStage === 2
+        ? { title: t.tutStep2Title, body: t.tutStep2Body }
+        : tutStage === 3
+          ? { title: t.tutStep3Title, body: t.tutStep3Body }
+          : tutStage === 'waitDefend'
+            ? { title: t.tutWaitTitle, body: t.tutWaitBody }
+            : { title: t.tutStep4Title, body: t.tutStep4Body };
 
   return (
-    <div className={`game${shake}${isMobile ? ' game--mobile' : ''}`}>
+    <div className={`game${shake}${isMobile ? ' game--mobile' : ''}${tutFocusClass}`}>
       <Scene arenaRef={arenaRef} />
       {danger && <div className="danger" />}
 
@@ -639,6 +701,19 @@ export function GameScreen({
           >
             <Sprite name="parlante" scale={2} />
           </button>
+          <button
+            className={`hud__btn hud__btn--help${helpOpen ? ' is-active' : ''}`}
+            onClick={() => {
+              audio.unlock();
+              audio.play('click');
+              setHelpOpen((v) => !v);
+            }}
+            title={t.helpBtnTitle}
+            aria-label={t.helpBtnTitle}
+            aria-pressed={helpOpen}
+          >
+            ?
+          </button>
         </div>
         {busy && (
           <button type="button" className="skiphint" onClick={() => director.skip()}>
@@ -725,7 +800,27 @@ export function GameScreen({
             setReveal={setReveal}
           />
         )}
-        {banner && <div className={`banner${bannerKind ? ` banner--${bannerKind}` : ''}`}>{banner}</div>}
+        {tutBar && !busy ? (
+          <div className="tutorial-bar">
+            <div className="tutorial-bar__head">
+              <span className="tutorial-bar__badge">{t.tutBadge}</span>
+              <strong className="tutorial-bar__title">{tutBar.title}</strong>
+              <button
+                type="button"
+                className="btn btn--small tutorial-bar__exit"
+                onClick={() => {
+                  audio.play('click');
+                  onExit();
+                }}
+              >
+                {t.tutExit}
+              </button>
+            </div>
+            <p className="tutorial-bar__body">{tutBar.body}</p>
+          </div>
+        ) : (
+          banner && <div className={`banner${bannerKind ? ` banner--${bannerKind}` : ''}`}>{banner}</div>
+        )}
         {prompt?.kind === 'chooseWeapon' && (
           <div className="choose-weapon">
             <div className="choose-weapon__title">
@@ -863,7 +958,7 @@ export function GameScreen({
                 {t.rollDie}
                 <small>{t.free}</small>
               </button>
-              <button className="btn" onClick={() => act({ type: 'skipRoll' })}>
+              <button className="btn" disabled={tutorial && tutStage === 1} onClick={() => act({ type: 'skipRoll' })}>
                 {t.skipRoll}
               </button>
             </>
@@ -916,6 +1011,134 @@ export function GameScreen({
 
       <FxLayer items={fxItems.items} />
       {error && <div className="toast">{translateError(error, lang)}</div>}
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+
+      {tutorial && tutStage === 0 && (
+        <div className="overlay overlay--light">
+          <div className="tutorial-modal tutorial-modal--wide">
+            <div className="tutorial-modal__top">
+              <span className="tutorial-bar__badge">{t.tutBadge}</span>
+              <div className="tutorial-tabs" role="tablist">
+                {([t.tutTabProx, t.tutTabWeapons, t.tutTabCards] as const).map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="tab"
+                    aria-selected={tutIntroPage === idx}
+                    className={`tutorial-tab${tutIntroPage === idx ? ' is-on' : ''}`}
+                    onClick={() => {
+                      audio.play('click');
+                      setTutIntroPage(idx as 0 | 1 | 2);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn btn--small tutorial-bar__exit"
+                onClick={() => {
+                  audio.play('click');
+                  onExit();
+                }}
+              >
+                {t.tutExit}
+              </button>
+            </div>
+
+            <h2>{tutIntroPage === 0 ? t.tutIntroTitle : tutIntroPage === 1 ? t.tutWeaponsTitle : t.tutCardsTitle}</h2>
+
+            <div className="tutorial-modal__content">
+              {tutIntroPage === 0 && <ProximityGuide />}
+              {tutIntroPage === 1 && <WeaponsGuide />}
+              {tutIntroPage === 2 && <CardTypesGuide />}
+            </div>
+
+            <div className="tutorial-modal__foot">
+              {tutIntroPage > 0 ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    audio.play('click');
+                    setTutIntroPage((p) => (p > 0 ? ((p - 1) as 0 | 1 | 2) : 0));
+                  }}
+                >
+                  {t.tutPrev}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    audio.unlock();
+                    audio.play('turnYou');
+                    setTutStage(1);
+                  }}
+                >
+                  {t.tutSkipToPractice}
+                </button>
+              )}
+
+              {tutIntroPage < 2 ? (
+                <button
+                  type="button"
+                  className="btn btn--gold"
+                  onClick={() => {
+                    audio.play('click');
+                    setTutIntroPage((p) => (p < 2 ? ((p + 1) as 0 | 1 | 2) : 2));
+                  }}
+                >
+                  {t.tutNext}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--gold"
+                  onClick={() => {
+                    audio.unlock();
+                    audio.play('turnYou');
+                    setTutStage(1);
+                  }}
+                >
+                  {t.tutStartBtn}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tutorial && tutStage === 5 && (
+        <div className="overlay overlay--light">
+          <div className="tutorial-modal">
+            <Sprite name="espada" scale={5} className="idle" />
+            <h2>{t.tutDoneTitle}</h2>
+            <p>{t.tutDoneBody}</p>
+            <div className="overlay__buttons">
+              <button
+                className="btn btn--gold"
+                onClick={() => {
+                  audio.play('click');
+                  onExit();
+                }}
+              >
+                {t.tutDoneBtn}
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  audio.play('click');
+                  setHelpOpen(true);
+                }}
+              >
+                {t.tutOpenHelp}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isMobile && inspectedPlayer && (
         <div className="overlay overlay--light" onClick={() => setInspected(null)}>

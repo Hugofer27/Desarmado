@@ -43,7 +43,7 @@ export interface LobbySeat {
 
 export type ToGuest =
   | { t: 'lobby'; seats: LobbySeat[] }
-  | { t: 'state'; seat: PlayerId; state: GameState }
+  | { t: 'state'; seat: PlayerId; state: GameState; live?: boolean }
   | { t: 'error'; message: string }
   | { t: 'kick'; message: string }
   | { t: 'ping' };
@@ -190,7 +190,7 @@ export class HostRoom extends Observable {
         back.connected = true;
         back.lastSeen = Date.now();
         this.onSeatConnection(back.seat!, true);
-        if (this.lastState) this.sendState(back, this.lastState);
+        if (this.lastState) this.sendState(back, this.lastState, true);
         this.changed();
         return;
       }
@@ -266,8 +266,10 @@ export class HostRoom extends Observable {
     return players;
   }
 
-  private sendState(g: Guest, state: GameState): void {
-    if (g.connected && g.seat !== null) g.conn.send({ t: 'state', seat: g.seat, state: redactFor(state, g.seat) } satisfies ToGuest);
+  private sendState(g: Guest, state: GameState, live = false): void {
+    if (g.connected && g.seat !== null) {
+      g.conn.send({ t: 'state', seat: g.seat, state: redactFor(state, g.seat), ...(live ? { live: true } : {}) } satisfies ToGuest);
+    }
   }
 
   broadcastState(state: GameState): void {
@@ -294,6 +296,7 @@ export class GuestLink extends Observable {
   seats: LobbySeat[] = [];
   seat: PlayerId = 0;
   state: GameState | null = null;
+  rejoined = false;
   lastError: { id: number; text: string } | null = null;
   private peer: Peer;
   private conn: DataConnection | null = null;
@@ -352,11 +355,15 @@ export class GuestLink extends Observable {
       case 'lobby':
         this.seats = msg.seats;
         break;
-      case 'state':
+      case 'state': {
+        const sameMatch = this.state?.options.seed === msg.state.options.seed;
+        if (!sameMatch) this.rejoined = Boolean(msg.live);
+        else if (msg.live) this.rejoined = true;
         this.seat = msg.seat;
         this.state = msg.state;
         this.status = 'playing';
         break;
+      }
       case 'error':
         this.lastError = { id: ++this.errId, text: msg.message };
         break;

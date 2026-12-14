@@ -1,4 +1,4 @@
-# Juego de Armas: Desarmado — Reglas v0.4
+# Desarmado — Reglas v0.5
 
 > **Fuente única de verdad de la versión digital.** Si el código y este archivo no coinciden, uno de los dos tiene un bug: se corrige y se anota en el historial (al final).
 >
@@ -193,3 +193,4 @@
 - **v0.4.0 — 2026-11-29.** El lanzamiento del Dado de Armas al inicio del turno pasa a ser gratis en todos los turnos (pero sigue siendo opcional): ya no se pierde la Fase de Ataque al lanzar estando armado. Los bots evalúan el valor esperado de lanzar el dado frente a quedarse con su arma actual.
 - **v0.4.1 — 2026-11-29.** Garrote deja de ignorar armaduras (conserva 2/1 y robar 1 carta al hacer daño). Desarmado ahora además roba 1 carta aleatoria de la mano del objetivo. Decidido ahora además permite recuperar 1 carta del descarte a tu mano (permanente). Reajuste ahora además hace que todos los jugadores descarten 1 carta aleatoria de su mano.
 - **v0.4.2 — 2026-11-29.** Reajuste: quien activa la carta ya no descarta (solo los demás jugadores vivos descartan 1 carta al azar). Las posiciones en la mesa se aleatorizan al inicio de cada partida (local y online). Traducción completa Español / Inglés con botón de cambio, adaptación móvil y nueva animación de tirada de dados.
+- **v0.5.0 — 2026-12-14.** Al reconectarse a una sala online se entra directo al estado en vivo sin recapitular las animaciones de turnos anteriores. Rótulo de Cercano/Lejano más grande y visible. Título cambiado a DESARMADO con marco medieval. Nuevo tutorial interactivo ("Cómo jugar") sobre la mesa real y guía rápida (`?`) accesible en medio de cualquier partida.

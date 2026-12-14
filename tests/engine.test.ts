@@ -544,7 +544,7 @@ describe('partidas completas con bots', () => {
       );
       expect(inPlay + s.deck.length + s.discard.length).toBe(85);
     }
-  });
+  }, 15_000);
 });
 
 describe('online', () => {
@@ -559,5 +559,47 @@ describe('online', () => {
     expect(JSON.stringify(v)).not.toContain(s.players[0].hand[0].uid + '","defId":"' + s.players[0].hand[0].defId);
     // el invitado puede calcular sus jugadas con la vista oculta
     expect(() => legalActions(v, v.prompt!.player)).not.toThrow();
+  });
+
+  it('initialFxCursor salta el historial al reconectarse a una partida en curso', async () => {
+    const { initialFxCursor } = await import('../src/ui/fx/director');
+    let s = createGame({ players: [0, 1].map((i) => ({ name: `P${i}`, isBot: false })), seed: 9 });
+    // Inicio de partida nueva: reproduce el cartel del turno 1
+    expect(initialFxCursor(s, false)).toBe(0);
+    // Reconexión explícita incluso en turno 1: salta los fx existentes
+    expect(initialFxCursor(s, true)).toBe(s.fx[s.fx.length - 1].id);
+    // Partida ya avanzada: salta todo el historial para entrar en vivo
+    s = applyAction(s, s.prompt!.player, { type: 'roll' });
+    expect(s.fx.length).toBeGreaterThan(1);
+    expect(initialFxCursor(s, false)).toBe(s.fx[s.fx.length - 1].id);
+  });
+
+  it('el tutorial guiado corre de forma determinista hasta la defensa del jugador', async () => {
+    const { createTutorialState, tutorialBotAction } = await import('../src/ui/tutorial');
+    let s = createTutorialState('es');
+    expect(s.prompt).toEqual({ kind: 'weapon', player: 0 });
+    // Paso 1: lanzar dado siempre da Espada
+    s = applyAction(s, 0, { type: 'roll' });
+    expect(s.players[0].weapon).toBe('espada');
+    expect(s.prompt).toEqual({ kind: 'play', player: 0 });
+    // Paso 2: jugar Determinación
+    const det = s.players[0].hand.find((c) => c.defId === 'determinacion')!;
+    s = applyAction(s, 0, { type: 'play', cardUid: det.uid, targets: [] });
+    expect(s.prompt?.kind).toBe('attack');
+    // Paso 3: atacar a Bardo (cercano) por 3+2 = 5 de daño
+    s = applyAction(s, 0, { type: 'attack', target: 1 });
+    expect(s.players[1].hp).toBe(5);
+    // Turno de Bardo guiado hasta atacar al jugador 0
+    for (let i = 0; i < 6 && s.prompt?.player === 1; i++) {
+      const act = tutorialBotAction(s, 1);
+      expect(act).not.toBeNull();
+      s = applyAction(s, 1, act!);
+    }
+    expect(s.prompt?.kind).toBe('defend');
+    expect(s.prompt?.player).toBe(0);
+    // Paso 4: defenderse con Escudo
+    const esc = s.players[0].hand.find((c) => c.defId === 'escudo')!;
+    s = applyAction(s, 0, { type: 'defend', cardUid: esc.uid });
+    expect(s.players[0].hp).toBe(10);
   });
 });

@@ -12,12 +12,21 @@ import type { MatchConfig } from './Setup';
 
 export type NetMode = { kind: 'local' } | { kind: 'host'; room: HostRoom } | { kind: 'guest'; link: GuestLink };
 
-export function useMatch(config: MatchConfig, opts: { botDelay: number; paused: boolean }, net: NetMode) {
+export function useMatch(
+  config: MatchConfig,
+  opts: {
+    botDelay: number;
+    paused: boolean;
+    initialState?: GameState;
+    botOverride?: (s: GameState, actor: PlayerId) => Action | null;
+  },
+  net: NetMode,
+) {
   const guest = net.kind === 'guest' ? net.link : null;
   const room = net.kind === 'host' ? net.room : null;
   useRoom(guest);
 
-  const [localState, setLocalState] = useState<GameState>(() => guest?.state ?? createGame(config.setup));
+  const [localState, setLocalState] = useState<GameState>(() => guest?.state ?? opts.initialState ?? createGame(config.setup));
   const [error, setError] = useState<string | null>(null);
   const state = guest?.state ?? localState;
   const stateRef = useRef(state);
@@ -81,6 +90,8 @@ export function useMatch(config: MatchConfig, opts: { botDelay: number; paused: 
   }, [room, apply, setState]);
 
   // Bots: solo donde corre el motor (local o anfitrión), y sin animaciones pendientes.
+  const botOverrideRef = useRef(opts.botOverride);
+  botOverrideRef.current = opts.botOverride;
   useEffect(() => {
     if (guest || opts.paused) return;
     const actor = currentActor(state);
@@ -89,7 +100,8 @@ export function useMatch(config: MatchConfig, opts: { botDelay: number; paused: 
       const s = stateRef.current;
       if (s !== state) return;
       try {
-        setState(applyAction(s, actor, chooseBotAction(s, actor)));
+        const action = botOverrideRef.current?.(s, actor) ?? chooseBotAction(s, actor);
+        setState(applyAction(s, actor, action));
       } catch (e) {
         setError(`Bot: ${e instanceof Error ? e.message : String(e)}`);
       }

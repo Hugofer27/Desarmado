@@ -19,7 +19,7 @@ const listeners = new Set<() => void>();
 function syncDocLang(lang: Lang): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = lang;
-  document.title = lang === 'en' ? 'Game of Arms: Disarmed' : 'Juego de Armas: Desarmado';
+  document.title = lang === 'en' ? 'DISARMED' : 'DESARMADO';
 }
 
 function load(): Settings {

@@ -35,10 +35,24 @@ export function fxDuration(fx: Fx, speed: Speed, viewer: PlayerId, backlog: numb
   return Math.round(d);
 }
 
-export function useDirector(s: GameState, speed: Speed, viewer: PlayerId, onStart: (fx: Fx, duration: number) => void) {
+/** Cursor inicial de efectos: si la partida ya avanzó o es reconexión, salta todo el historial. */
+export function initialFxCursor(s: GameState, skipInitial = false): number {
+  if (skipInitial || s.turn.number > 1 || s.fx.length > 1) {
+    return s.fx[s.fx.length - 1]?.id ?? 0;
+  }
+  return 0;
+}
+
+export function useDirector(
+  s: GameState,
+  speed: Speed,
+  viewer: PlayerId,
+  onStart: (fx: Fx, duration: number) => void,
+  skipInitial = false,
+) {
   const [queue, setQueue] = useState<Fx[]>([]);
   const [current, setCurrent] = useState<Fx | null>(null);
-  const lastId = useRef(0);
+  const lastId = useRef(initialFxCursor(s, skipInitial));
   const queueLen = useRef(0);
   const onStartRef = useRef(onStart);
   onStartRef.current = onStart;
