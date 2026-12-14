@@ -28,6 +28,7 @@ import {
   type TipSide,
 } from './components';
 import { DevPanel } from './DevPanel';
+import { DiscardDialog } from './DiscardDialog';
 import { CardTypesGuide, HelpModal, ProximityGuide, WeaponsGuide } from './HelpModal';
 import { shownPlayers, useDirector } from './fx/director';
 import { FxLayer, makeBurst, useEffects, type Pt } from './fx/FxLayer';
@@ -315,7 +316,11 @@ export function GameScreen({
     [fxItems.add, pt, s.players, viewer, lang, t],
   );
 
-  const director = useDirector(s, settings.speed, viewer, onFx, Boolean(guestLink?.rejoined) || tutorial);
+  const liveSync = guestLink?.liveSync ?? 0;
+  const director = useDirector(s, settings.speed, viewer, onFx, Boolean(guestLink?.rejoined) || tutorial, liveSync);
+  useEffect(() => {
+    if (liveSync > 0 && s.lastRoll) setShownRoll({ player: s.lastRoll.player, weapon: s.lastRoll.weapon });
+  }, [liveSync, s.lastRoll]);
   const { current, busy } = director;
   useEffect(() => setPaused(busy), [busy]);
   useEffect(() => {

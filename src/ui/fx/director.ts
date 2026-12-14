@@ -49,21 +49,30 @@ export function useDirector(
   viewer: PlayerId,
   onStart: (fx: Fx, duration: number) => void,
   skipInitial = false,
+  liveSync = 0,
 ) {
   const [queue, setQueue] = useState<Fx[]>([]);
   const [current, setCurrent] = useState<Fx | null>(null);
   const lastId = useRef(initialFxCursor(s, skipInitial));
+  const prevLiveSync = useRef(liveSync);
   const queueLen = useRef(0);
   const onStartRef = useRef(onStart);
   onStartRef.current = onStart;
   queueLen.current = queue.length;
 
   useEffect(() => {
+    if (liveSync !== prevLiveSync.current) {
+      prevLiveSync.current = liveSync;
+      lastId.current = s.fx[s.fx.length - 1]?.id ?? 0;
+      setQueue([]);
+      setCurrent(null);
+      return;
+    }
     const fresh = s.fx.filter((f) => f.id > lastId.current);
     if (!fresh.length) return;
     lastId.current = fresh[fresh.length - 1].id;
     setQueue((q) => [...q, ...fresh]);
-  }, [s]);
+  }, [s, liveSync]);
 
   const [duration, setDuration] = useState(0);
 

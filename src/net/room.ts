@@ -92,7 +92,7 @@ export interface LobbySeat {
 }
 
 export type ToGuest =
-  | { t: 'lobby'; seats: LobbySeat[] }
+  | { t: 'lobby'; seats: LobbySeat[]; started: boolean }
   | { t: 'state'; seat: PlayerId; state: GameState; live?: boolean }
   | { t: 'error'; message: string }
   | { t: 'kick'; message: string }
@@ -254,28 +254,8 @@ export class HostRoom extends Observable {
     if (known) known.lastSeen = Date.now();
     if (msg.t === 'ping') return;
     if (msg.t === 'hello') {
-      const name = String(msg.name || 'Invitado').slice(0, 14);
-      if (this.started) {
-        // ¿vuelve alguien que se desconectó? recupera su asiento por nombre
-        const back = this.guests.find((g) => !g.connected && g.seat !== null && g.name === name);
-        if (!back) {
-          conn.send({ t: 'kick', message: 'La partida ya empezó. Pídele al anfitrión una revancha.' } satisfies ToGuest);
-          return;
-        }
-        back.conn = conn;
-        back.connected = true;
-        back.lastSeen = Date.now();
-        this.onSeatConnection(back.seat!, true);
-        if (this.lastState) this.sendState(back, this.lastState, true);
-        this.changed();
-        return;
-      }
-      if (this.guests.filter((g) => g.connected).length >= 5) {
-        conn.send({ t: 'kick', message: 'La sala está llena (máximo 6 jugadores).' } satisfies ToGuest);
-        return;
-      }
-      this.guests.push({ conn, name, seat: null, connected: true, lastSeen: Date.now() });
-      this.broadcastLobby();
+      const name = String(msg.name || '').trim().slice(0, 14) || 'Invitado';
+      this.hello(conn, name, String(msg.token || '').slice(0, 64));
       return;
     }
     if (msg.t === 'action') {
@@ -305,7 +285,7 @@ export class HostRoom extends Observable {
       if (wasConnected && old !== conn) old.close(); // la conexión vieja ya no sirve
       if (this.started && back.seat !== null) {
         if (!wasConnected) this.onSeatConnection(back.seat, true);
-        if (this.lastState) this.sendState(back, this.lastState);
+        if (this.lastState) this.sendState(back, this.lastState, true);
       }
       this.broadcastLobby();
       return;
@@ -449,6 +429,7 @@ export class GuestLink extends Observable {
   seat: PlayerId = 0;
   state: GameState | null = null;
   rejoined = false;
+  liveSync = 0;
   lastError: { id: number; text: string } | null = null;
   private peer: Peer | null = null;
   /** Canal con el anfitrión, ya abierto (null mientras se negocia). */
@@ -600,6 +581,7 @@ export class GuestLink extends Observable {
         const sameMatch = this.state?.options.seed === msg.state.options.seed;
         if (!sameMatch) this.rejoined = Boolean(msg.live);
         else if (msg.live) this.rejoined = true;
+        if (msg.live) this.liveSync++;
         this.seat = msg.seat;
         this.state = msg.state;
         this.status = 'playing';
