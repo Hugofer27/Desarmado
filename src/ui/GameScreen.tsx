@@ -48,7 +48,7 @@ import { Scene } from './Scene';
 import { updateSettings, useSettings } from './settings';
 import { createTutorialState, tutorialBotAction, type TutorialStage } from './tutorial';
 import { useMatch, type NetMode } from './useMatch';
-import { useRoom } from '../net/room';
+import { roomLink, useRoom } from '../net/room';
 import type { MatchConfig } from './Setup';
 
 type Mode = { kind: 'idle' } | { kind: 'card'; uid: string; picks: PlayerId[] } | { kind: 'rebound'; uid: string };
@@ -78,6 +78,7 @@ export function GameScreen({
   const [tutStage, setTutStage] = useState<TutorialStage>(0);
   const [tutIntroPage, setTutIntroPage] = useState<0 | 1 | 2>(0);
   const [inspected, setInspected] = useState<PlayerId | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [winW, setWinW] = useState(() => window.innerWidth);
   useEffect(() => {
     const onResize = () => setWinW(window.innerWidth);
@@ -101,6 +102,21 @@ export function GameScreen({
     net,
   );
   const online = net.kind !== 'local';
+  // Online: tocar el código de sala copia el link, para invitar a alguien a mitad de partida.
+  const roomCode = net.kind === 'host' ? net.room.code : net.kind === 'guest' ? net.link.code : null;
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyRoomLink = async () => {
+    if (!roomCode) return;
+    audio.play('click');
+    const link = roomLink(roomCode);
+    try {
+      await navigator.clipboard.writeText(link);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      window.prompt(t.copyLinkPrompt, link);
+    }
+  };
 
   const humans = useMemo(() => s.players.filter((p) => !p.isBot).map((p) => p.id), [s.players]);
   const actor = currentActor(s);
@@ -604,11 +620,52 @@ export function GameScreen({
           : tutStage === 'waitDefend'
             ? { title: t.tutWaitTitle, body: t.tutWaitBody }
             : { title: t.tutStep4Title, body: t.tutStep4Body };
+  const defending = s.prompt?.kind === 'defend';
+  const steps = [
+    { id: 'start', label: t.turnStart },
+    { id: 'weapon', label: t.turnDie },
+    { id: 'draw', label: t.turnDraw },
+    { id: 'play', label: t.turnCard },
+    { id: 'attack', label: t.turnAttack },
+    { id: 'discard', label: t.turnEnd },
+  ];
+  let activeStep = s.turn.phase;
+  if (defending) activeStep = 'attack';
+  else if (s.prompt?.kind === 'chooseWeapon' || s.prompt?.kind === 'chooseDiscard') activeStep = 'play';
+  else if (current?.player === s.turn.player) {
+    if (current.kind === 'turn') activeStep = 'start';
+    if (current.kind === 'roll' && s.turn.phase === 'play') activeStep = 'weapon';
+    if (current.kind === 'attack' && s.turn.phase === 'discard') activeStep = 'attack';
+  }
+  const stepIndex = steps.findIndex((step) => step.id === activeStep);
+  const openDiscard = () => {
+    audio.play('click');
+    setDiscardOpen(true);
+  };
 
   return (
     <div className={`game${shake}${isMobile ? ' game--mobile' : ''}${tutFocusClass}`}>
       <Scene arenaRef={arenaRef} />
       {danger && <div className="danger" />}
+
+      <div className="turn-track">
+        <ol className="turn-steps" role="list" aria-label={t.turnSteps}>
+          {steps.map((step, index) => {
+            const defenseStep = defending && step.id === 'attack';
+            return (
+              <li key={step.id} aria-current={!ended && index === stepIndex ? 'step' : undefined}
+                className={defenseStep ? 'is-defense' : index < stepIndex ? 'is-past' : undefined}
+                aria-label={defenseStep ? `${step.label} · ${t.turnDefense}` : undefined}>
+                {defenseStep ? t.turnDefense : step.label}
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="turn-track__discard" aria-haspopup="dialog"
+          aria-label={t.openDiscard(s.discard.length)} onClick={openDiscard}>
+          {t.discardPile} <strong>{s.discard.length}</strong>
+        </button>
+      </div>
 
       <main className="arena" ref={arenaRef}>
         {!isMobile && (
@@ -638,8 +695,11 @@ export function GameScreen({
             {t.menu}
           </button>
           <span className="topbar__turn">{t.turnN(s.turn.number)}</span>
-          {net.kind === 'host' && <span className="topbar__room">{t.roomCode(net.room.code)}</span>}
-          {net.kind === 'guest' && <span className="topbar__room">{t.roomCode(net.link.code)}</span>}
+          {roomCode && (
+            <button className="topbar__room" title={t.copyRoomLink} onClick={copyRoomLink}>
+              {linkCopied ? t.copied : t.roomCode(roomCode)}
+            </button>
+          )}
         </div>
 
         <div className="hud">
@@ -749,6 +809,7 @@ export function GameScreen({
               rolling={current?.kind === 'roll'}
               chestRef={anchorRef('chest')}
               dieRef={anchorRef('die')}
+              onOpenDiscard={openDiscard}
               mobile
             />
           </div>
@@ -761,6 +822,7 @@ export function GameScreen({
               rolling={current?.kind === 'roll'}
               chestRef={anchorRef('chest')}
               dieRef={anchorRef('die')}
+              onOpenDiscard={openDiscard}
             />
             {shown
               .filter((p) => p.id !== viewer)
@@ -1009,6 +1071,8 @@ export function GameScreen({
         </div>
       </section>
 
+      {discardOpen && !needsCurtain && !ended && <DiscardDialog cards={s.discard} onClose={() => setDiscardOpen(false)} />}
+
       <FxLayer items={fxItems.items} />
       {error && <div className="toast">{translateError(error, lang)}</div>}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
@@ -1165,10 +1229,24 @@ export function GameScreen({
               className="btn btn--gold"
               onClick={() => {
                 audio.play('click');
+                setDiscardOpen(false);
                 setRevealed(actor);
               }}
             >
               {t.seeMyHand}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {guestLink && guestLink.status === 'reconnecting' && (
+        <div className="overlay">
+          <div className="overlay__box">
+            <Sprite name={characterOf(viewer)} scale={6} className="idle" />
+            <h2>{t.reconnectingTitle}</h2>
+            <p>{t.reconnecting}</p>
+            <button className="btn" onClick={onExit}>
+              {t.menu}
             </button>
           </div>
         </div>
@@ -1180,9 +1258,20 @@ export function GameScreen({
             <Sprite name="lapida" scale={6} />
             <h2>{t.disconnectedTitle}</h2>
             <p>{guestLink.error ? translateError(guestLink.error, lang) : t.disconnectedDefault}</p>
-            <button className="btn btn--gold" onClick={onExit}>
-              {t.menu}
-            </button>
+            <div className="overlay__buttons">
+              <button
+                className="btn btn--gold"
+                onClick={() => {
+                  audio.play('click');
+                  guestLink.retry();
+                }}
+              >
+                {t.retry}
+              </button>
+              <button className="btn" onClick={onExit}>
+                {t.menu}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -8,7 +8,9 @@
 //  El anfitrión corre el motor y los bots. Los invitados solo mandan sus
 //  acciones y reciben la partida "redactada" (sin ver manos ajenas ni el mazo).
 //  PeerJS usa su servidor público gratuito solo para presentar a los navegadores;
-//  la partida viaja directo entre ellos.
+//  la partida viaja directo entre ellos. No hay servidor de relevo (TURN): los de
+//  PeerJS ya no existen. Si el canal del invitado no abre, el anfitrión lo llama de
+//  vuelta (DIAL_BACK_MS), porque con algunos routers solo conecta uno de los dos sentidos.
 // ============================================================================
 
 import Peer, { type DataConnection } from 'peerjs';
@@ -31,9 +33,57 @@ export function roomFromHash(): string | null {
   return m ? m[1].toUpperCase() : null;
 }
 
+// ------------------------------------------------------------------ sesión del invitado
+//  Se guarda en sessionStorage (por pestaña): si el invitado recarga, vuelve solo a
+//  la sala y el anfitrión lo reconoce por su ficha (token) aunque aún no lo haya
+//  dado por caído. Cada pestaña tiene su propia ficha, así se puede probar con varias.
+
+const TOKEN_KEY = 'armas.ficha';
+const SESSION_KEY = 'armas.sala';
+let memoryToken = '';
+
+function session(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null; // modo privado estricto: sin memoria entre recargas
+  }
+}
+
+/** Ficha de esta pestaña ante el anfitrión. */
+export function guestToken(): string {
+  const store = session();
+  let token = store?.getItem(TOKEN_KEY) || memoryToken;
+  if (!token) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    store?.setItem(TOKEN_KEY, token);
+    memoryToken = token;
+  }
+  return token;
+}
+
+/** Recuerda en qué sala está esta pestaña, para volver sola al recargar. */
+export function rememberRoom(code: string, name: string): void {
+  session()?.setItem(SESSION_KEY, JSON.stringify({ code, name }));
+}
+
+export function forgetRoom(): void {
+  session()?.removeItem(SESSION_KEY);
+}
+
+/** Nombre con el que esta pestaña entró a la sala `code`, o null si no estaba en ella. */
+export function rememberedName(code: string): string | null {
+  try {
+    const saved = JSON.parse(session()?.getItem(SESSION_KEY) || 'null') as { code: string; name: string } | null;
+    return saved && saved.code === code && saved.name ? saved.name : null;
+  } catch {
+    return null;
+  }
+}
+
 // ------------------------------------------------------------------ mensajes
 
-export type ToHost = { t: 'hello'; name: string } | { t: 'action'; action: Action } | { t: 'ping' };
+export type ToHost = { t: 'hello'; name: string; token: string } | { t: 'action'; action: Action } | { t: 'ping' };
 
 export interface LobbySeat {
   name: string;
@@ -51,6 +101,17 @@ export type ToGuest =
 /** Cada cuánto se mandan latidos, y tras cuánto silencio se da por caída la conexión. */
 const PING_MS = 2000;
 const TIMEOUT_MS = 10000;
+/** Invitado: tiempo máximo para entrar la primera vez. */
+const CONNECT_MS = 15000;
+/** Anfitrión: si el canal que abrió un invitado no conecta en este tiempo, lo llama de vuelta. */
+const DIAL_BACK_MS = 3000;
+/** Invitado sin conexión: un intento de reconexión cada RETRY_MS, hasta GIVE_UP_MS.
+ *  Deja tiempo para que llegue la llamada de vuelta del anfitrión (DIAL_BACK_MS). */
+const RETRY_MS = 8000;
+const GIVE_UP_MS = 120000;
+const MAX_PLAYERS = 6;
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const PEER_ERRORS: Record<string, string> = {
   'peer-unavailable': 'No encontré esa sala. Revisa el link o pídele al anfitrión que la vuelva a crear.',
@@ -90,7 +151,8 @@ export function useRoom<T extends Observable>(room: T | null): number {
 interface Guest {
   conn: DataConnection;
   name: string;
-  seat: PlayerId | null; // asiento en la partida (null = aún en la sala de espera)
+  token: string; // ficha de su pestaña: con ella recupera su asiento si se corta
+  seat: PlayerId | null; // asiento en la partida (null = en la sala de espera o esperando la revancha)
   connected: boolean;
   lastSeen: number;
 }
@@ -110,6 +172,8 @@ export class HostRoom extends Observable {
   onAction: (seat: PlayerId, action: Action) => string | null = () => 'La partida aún no empieza.';
   /** Avisos de conexión/desconexión durante la partida. */
   onSeatConnection: (seat: PlayerId, connected: boolean) => void = () => {};
+  /** Alguien llega a mitad de partida: el juego le da el asiento de un bot (o null si no hay libre). */
+  claimSeat: (name: string, reserved: PlayerId[]) => PlayerId | null = () => null;
 
   constructor(public hostName: string) {
     super();
@@ -123,7 +187,9 @@ export class HostRoom extends Observable {
     for (const g of this.guests) {
       if (!g.connected) continue;
       if (now - g.lastSeen > TIMEOUT_MS) {
-        this.drop(g.conn);
+        const stale = g.conn;
+        this.drop(stale);
+        stale.close(); // así el invitado se entera y reconecta con una conexión nueva
         continue;
       }
       g.conn.send({ t: 'ping' } satisfies ToGuest);
@@ -167,10 +233,20 @@ export class HostRoom extends Observable {
     return this.guests.filter((g) => g.connected).length;
   }
 
-  private accept(conn: DataConnection): void {
+  private accept(conn: DataConnection, canDialBack = true): void {
     conn.on('data', (raw) => this.receive(conn, raw as ToHost));
     conn.on('close', () => this.drop(conn));
     conn.on('error', () => this.drop(conn));
+    // Hay routers que botan los paquetes que llegan antes de que su propio lado haya
+    // escrito, y la conexión directa depende de quién escribe primero. Quien contesta
+    // la llamada recibe antes las direcciones del otro y escribe primero. Si el canal
+    // del invitado no abre, lo llamamos de vuelta: así el que contesta es él.
+    if (!canDialBack) return;
+    window.setTimeout(() => {
+      const peer = this.peer;
+      if (conn.open || !peer || peer.destroyed || peer.disconnected) return;
+      this.accept(peer.connect(conn.peer, { reliable: true }), false);
+    }, DIAL_BACK_MS);
   }
 
   private receive(conn: DataConnection, msg: ToHost): void {
@@ -204,9 +280,73 @@ export class HostRoom extends Observable {
     }
     if (msg.t === 'action') {
       const g = this.guests.find((x) => x.conn === conn);
-      if (!g || g.seat === null) return;
+      if (!g || !g.connected || g.seat === null) return;
       const err = this.onAction(g.seat, msg.action);
       if (err) conn.send({ t: 'error', message: err } satisfies ToGuest);
+    }
+  }
+
+  /** Alguien entra a la sala: vuelve a su asiento, se suma a la espera o toma el asiento de un bot. */
+  private hello(conn: DataConnection, name: string, token: string): void {
+    const now = Date.now();
+    // ¿Vuelve alguien? Primero por ficha (misma pestaña: recargó o se le cortó, aunque
+    // aún no lo hayamos dado por caído); si no, por nombre, si su asiento quedó libre
+    // (entró desde otro dispositivo).
+    const back =
+      (token ? this.guests.find((g) => g.token === token) : undefined) ??
+      this.guests.find((g) => !g.connected && g.seat !== null && sameName(g.name, name));
+    if (back) {
+      const old = back.conn;
+      const wasConnected = back.connected;
+      back.conn = conn;
+      back.token = token || back.token;
+      back.connected = true;
+      back.lastSeen = now;
+      if (wasConnected && old !== conn) old.close(); // la conexión vieja ya no sirve
+      if (this.started && back.seat !== null) {
+        if (!wasConnected) this.onSeatConnection(back.seat, true);
+        if (this.lastState) this.sendState(back, this.lastState);
+      }
+      this.broadcastLobby();
+      return;
+    }
+
+    if (1 + this.guests.length >= MAX_PLAYERS) {
+      conn.send({ t: 'kick', message: 'La sala está llena (máximo 6 jugadores).' } satisfies ToGuest);
+      return;
+    }
+    if (!this.started) {
+      this.guests.push({ conn, name: this.freeName(name), token, seat: null, connected: true, lastSeen: now });
+      this.broadcastLobby();
+      return;
+    }
+    // Partida en curso: alguien nuevo.
+    if (this.nameTaken(name)) {
+      conn.send({
+        t: 'kick',
+        message: `Ya hay alguien llamado ${name} en la mesa. Si eres tú, espera unos segundos y reintenta; si no, entra con otro nombre.`,
+      } satisfies ToGuest);
+      return;
+    }
+    const reserved = [this.hostSeat, ...this.guests.flatMap((g) => (g.seat === null ? [] : [g.seat]))];
+    const guest: Guest = { conn, name, token, seat: null, connected: true, lastSeen: now };
+    this.guests.push(guest);
+    // Toma el asiento de un bot vivo; si no queda ninguno, espera la revancha en la sala.
+    // La partida con su nombre le llega en el siguiente reparto de estado.
+    guest.seat = this.claimSeat(name, reserved);
+    this.broadcastLobby();
+  }
+
+  private nameTaken(name: string): boolean {
+    return sameName(this.hostName, name) || this.guests.some((g) => sameName(g.name, name));
+  }
+
+  /** En la sala de espera, dos con el mismo nombre se distinguen con un número. */
+  private freeName(name: string): string {
+    if (!this.nameTaken(name)) return name;
+    for (let i = 2; ; i++) {
+      const candidate = `${name.slice(0, 11)} ${i}`;
+      if (!this.nameTaken(candidate)) return candidate;
     }
   }
 
@@ -214,14 +354,15 @@ export class HostRoom extends Observable {
     const g = this.guests.find((x) => x.conn === conn);
     if (!g || !g.connected) return;
     g.connected = false;
-    if (!this.started) this.guests = this.guests.filter((x) => x !== g);
-    else if (g.seat !== null) this.onSeatConnection(g.seat, false);
+    // Sin asiento no hay nada que guardarle: sale de la lista.
+    if (!this.started || g.seat === null) this.guests = this.guests.filter((x) => x !== g);
+    else this.onSeatConnection(g.seat, false);
     this.broadcastLobby();
   }
 
   private broadcastLobby(): void {
-    const seats = this.lobby;
-    for (const g of this.guests) if (g.connected) g.conn.send({ t: 'lobby', seats } satisfies ToGuest);
+    const msg: ToGuest = { t: 'lobby', seats: this.lobby, started: this.started };
+    for (const g of this.guests) if (g.connected) g.conn.send(msg);
     this.changed();
   }
 
@@ -283,77 +424,177 @@ export class HostRoom extends Observable {
 
   close(): void {
     window.clearInterval(this.heartbeat);
-    for (const g of this.guests) if (g.connected) g.conn.close();
-    this.peer?.destroy();
+    for (const g of this.guests) {
+      if (!g.connected) continue;
+      // Avisa para que el invitado no se quede intentando reconectar.
+      g.conn.send({ t: 'kick', message: 'El anfitrión cerró la sala.' } satisfies ToGuest);
+      g.conn.close({ flush: true });
+    }
+    const peer = this.peer;
+    window.setTimeout(() => peer?.destroy(), 500);
   }
 }
 
 // ------------------------------------------------------------------ invitado
+//  Si se corta la conexión con el anfitrión, el invitado pasa a 'reconnecting' y
+//  reintenta solo cada RETRY_MS (con su ficha, así recupera su asiento). Tras
+//  GIVE_UP_MS queda 'closed' y la pantalla ofrece "Reintentar".
 
 export class GuestLink extends Observable {
-  status: 'connecting' | 'lobby' | 'playing' | 'error' | 'closed' = 'connecting';
+  status: 'connecting' | 'lobby' | 'playing' | 'reconnecting' | 'error' | 'closed' = 'connecting';
   error = '';
   seats: LobbySeat[] = [];
+  /** Hay una partida en curso (si no tengo estado, entro en la revancha). */
+  started = false;
   seat: PlayerId = 0;
   state: GameState | null = null;
   rejoined = false;
   lastError: { id: number; text: string } | null = null;
-  private peer: Peer;
+  private peer: Peer | null = null;
+  /** Canal con el anfitrión, ya abierto (null mientras se negocia). */
   private conn: DataConnection | null = null;
+  /** Canales que aún se negocian: el que abrimos nosotros y, si no conecta, el que abre el anfitrión de vuelta. */
+  private pending: DataConnection[] = [];
+  private token = guestToken();
   private errId = 0;
   private lastSeen = Date.now();
   private heartbeat = 0;
+  private joined = false; // el anfitrión ya nos aceptó alguna vez
+  private lostAt = 0;
+  private attemptAt = 0;
+  private ended = false;
 
   constructor(
     public code: string,
     public name: string,
   ) {
     super();
-    this.peer = new Peer({ debug: 0 });
-    this.peer.on('open', () => this.connect());
-    this.heartbeat = window.setInterval(() => {
-      if (this.status !== 'lobby' && this.status !== 'playing') return;
-      if (Date.now() - this.lastSeen > TIMEOUT_MS) {
+    this.attempt();
+    this.heartbeat = window.setInterval(() => this.tick(), PING_MS);
+  }
+
+  /** Latido: avisa que seguimos, detecta silencios y programa los reintentos. */
+  private tick(): void {
+    const now = Date.now();
+    if (this.status === 'connecting') {
+      if (now - this.attemptAt > CONNECT_MS) this.fail('No pude conectar con el anfitrión. Revisa el link e intenta de nuevo.');
+      return;
+    }
+    if (this.status === 'reconnecting') {
+      if (now - this.lostAt > GIVE_UP_MS) {
+        this.teardown();
         this.status = 'closed';
-        this.error = 'El anfitrión dejó de responder. Si vuelve a abrir la sala, entra de nuevo con el mismo nombre.';
+        this.error = 'No pude volver a conectar con el anfitrión.';
         this.changed();
-        return;
-      }
-      this.conn?.send({ t: 'ping' } satisfies ToHost);
-    }, PING_MS);
-    this.peer.on('error', (err: { type: string; message: string }) => {
-      this.fail(peerErrorText(err.type, err.message));
+      } else if (now - this.attemptAt > RETRY_MS) this.attempt();
+      return;
+    }
+    if (this.status !== 'lobby' && this.status !== 'playing') return;
+    if (now - this.lastSeen > TIMEOUT_MS) {
+      this.lost();
+      return;
+    }
+    if (this.conn?.open) this.conn.send({ t: 'ping' } satisfies ToHost);
+  }
+
+  /** Un intento de conexión desde cero: peer nuevo con el servidor de salas y canal al anfitrión. */
+  private attempt(): void {
+    this.teardown();
+    this.attemptAt = Date.now();
+    const peer = new Peer({ debug: 0 });
+    this.peer = peer;
+    peer.on('open', () => {
+      if (peer === this.peer) this.watch(peer.connect(PREFIX + this.code, { reliable: true }));
+    });
+    // El anfitrión nos llama de vuelta cuando nuestro canal no abre (ver HostRoom.accept).
+    peer.on('connection', (conn) => {
+      if (peer === this.peer && !this.conn && conn.peer === PREFIX + this.code) this.watch(conn);
+      else conn.close();
+    });
+    peer.on('disconnected', () => {
+      if (peer === this.peer && !peer.destroyed) peer.reconnect();
+    });
+    peer.on('error', (err: { type: string; message: string }) => {
+      if (peer === this.peer) this.peerError(peerErrorText(err.type, err.message));
     });
   }
 
-  private connect(): void {
-    const conn = this.peer.connect(PREFIX + this.code, { reliable: true });
-    this.conn = conn;
+  /** Sigue un canal con el anfitrión. El primero que abre queda como canal de la partida y los demás se cierran. */
+  private watch(conn: DataConnection): void {
+    this.pending.push(conn);
     conn.on('open', () => {
+      if (!this.pending.includes(conn)) return; // descartado o de un intento anterior
+      const others = this.pending.filter((c) => c !== conn);
+      this.pending = [];
+      for (const c of others) c.close();
+      this.conn = conn;
       this.lastSeen = Date.now();
-      conn.send({ t: 'hello', name: this.name } satisfies ToHost);
-      if (this.status === 'connecting') {
-        this.status = 'lobby';
-        this.changed();
-      }
+      conn.send({ t: 'hello', name: this.name, token: this.token } satisfies ToHost);
     });
-    conn.on('data', (raw) => this.receive(raw as ToGuest));
-    conn.on('close', () => {
-      if (this.status !== 'error') {
-        this.status = 'closed';
-        this.error = 'Se cortó la conexión con el anfitrión.';
-        this.changed();
-      }
+    conn.on('data', (raw) => {
+      if (conn === this.conn) this.receive(raw as ToGuest);
     });
+    const gone = () => {
+      if (conn === this.conn) this.lost();
+      // Un canal que no llegó a abrir solo sale de la lista: el latido decide si rendirse.
+      else this.pending = this.pending.filter((c) => c !== conn);
+    };
+    conn.on('close', gone);
+    conn.on('error', gone);
+  }
+
+  /** Suelta el peer y los canales actuales sin disparar reconexiones. */
+  private teardown(): void {
+    const { peer, conn, pending } = this;
+    this.peer = null;
+    this.conn = null;
+    this.pending = [];
+    conn?.close();
+    for (const c of pending) c.close();
+    peer?.destroy();
+  }
+
+  /** Se cortó la conexión con el anfitrión: empieza a reintentar. */
+  private lost(): void {
+    if (this.ended || this.status === 'error' || this.status === 'closed' || this.status === 'reconnecting') return;
+    if (this.status === 'connecting') {
+      this.fail('Se cortó la conexión con el anfitrión.');
+      return;
+    }
+    this.status = 'reconnecting';
+    this.lostAt = Date.now();
+    this.changed();
+    this.attempt();
+  }
+
+  private peerError(text: string): void {
+    if (this.status === 'connecting') this.fail(text);
+    else if (this.status === 'reconnecting') this.error = text; // el latido vuelve a intentar
+    else if (!this.conn?.open) this.lost();
+    // Con el canal al anfitrión abierto, un fallo del servidor de salas no corta la partida.
   }
 
   private receive(msg: ToGuest): void {
     this.lastSeen = Date.now();
+    if (msg.t === 'kick') {
+      this.fail(msg.message);
+      return;
+    }
+    // Cualquier respuesta del anfitrión confirma que nos aceptó.
+    let changed = false;
+    if (this.status === 'connecting' || this.status === 'reconnecting') {
+      this.joined = true;
+      this.error = '';
+      this.status = this.state ? 'playing' : 'lobby';
+      changed = true;
+    }
     switch (msg.t) {
       case 'ping':
+        if (changed) this.changed();
         return;
       case 'lobby':
         this.seats = msg.seats;
+        this.started = msg.started;
         break;
       case 'state': {
         const sameMatch = this.state?.options.seed === msg.state.options.seed;
@@ -367,26 +608,34 @@ export class GuestLink extends Observable {
       case 'error':
         this.lastError = { id: ++this.errId, text: msg.message };
         break;
-      case 'kick':
-        this.fail(msg.message);
-        return;
     }
     this.changed();
   }
 
   private fail(text: string): void {
+    this.teardown();
     this.status = 'error';
     this.error = text;
     this.changed();
   }
 
+  /** Botón "Reintentar": vuelve a buscar al anfitrión. */
+  retry(): void {
+    if (this.ended) return;
+    this.status = this.joined ? 'reconnecting' : 'connecting';
+    this.error = '';
+    this.lostAt = Date.now();
+    this.changed();
+    this.attempt();
+  }
+
   send(action: Action): void {
-    this.conn?.send({ t: 'action', action } satisfies ToHost);
+    if (this.conn?.open) this.conn.send({ t: 'action', action } satisfies ToHost);
   }
 
   close(): void {
+    this.ended = true;
     window.clearInterval(this.heartbeat);
-    this.conn?.close();
-    this.peer.destroy();
+    this.teardown();
   }
 }
