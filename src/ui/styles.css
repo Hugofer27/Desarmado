@@ -334,7 +334,7 @@ select {
 }
 /* Aviso de derechos de autor, al pie del panel de inicio. */
 .setup__copyright {
-  margin: 18px 0 0;
+  margin: 0;
   text-align: center;
   font-size: 12px;
   color: var(--ink-dim);
@@ -2852,6 +2852,134 @@ select {
 }
 .title--small {
   font-size: 52px;
+}
+
+/* ---------------------------------------------------------------- inicio: columnas y redes */
+
+/* En pantallas angostas las dos columnas se apilan y el panel queda como siempre. */
+.setup__cols,
+.setup__col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Pie del panel: copyright y redes del proyecto. Desde 1240 px de ancho las redes salen
+   del panel y quedan fijas abajo a la izquierda (la versión va abajo a la derecha). */
+.setup__footer {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+}
+.setup__social {
+  display: flex;
+  gap: 10px;
+}
+@media (min-width: 1240px) {
+  .setup__social {
+    position: fixed;
+    left: 14px;
+    bottom: 10px;
+    z-index: 1;
+  }
+}
+.setup__social a {
+  display: block;
+  line-height: 0;
+  opacity: 0.85;
+  transition:
+    transform 120ms,
+    opacity 120ms;
+}
+.setup__social a:hover,
+.setup__social a:focus-visible {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+/* Laptop y escritorio: jugadores a la izquierda, opciones y botones a la derecha,
+   para que el inicio entre en una sola pantalla sin scroll. */
+@media (min-width: 900px) {
+  .setup__panel {
+    width: min(1060px, 100%);
+  }
+  .setup__lang {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    margin: 0;
+  }
+  .hero-plaque {
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .hero-plaque__title {
+    font-size: 44px;
+  }
+  .setup__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    align-items: stretch;
+  }
+  .setup__col--opts .setup__go {
+    margin-top: auto;
+  }
+  .setup__modes {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .setup__modes .btn--big {
+    flex: 1;
+    min-width: 0;
+    font-size: 28px;
+  }
+  .setup__links {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* Laptops con poca altura (por ejemplo 1366 × 768): todo más apretado. */
+@media (min-width: 900px) and (max-height: 780px) {
+  .setup {
+    padding: 12px;
+  }
+  .setup__panel {
+    padding: 14px 28px 16px;
+    gap: 10px;
+  }
+  .setup__cols,
+  .setup__col {
+    gap: 10px;
+  }
+  .hero-plaque {
+    max-width: 340px;
+  }
+  .hero-plaque__title {
+    font-size: 34px;
+    letter-spacing: 4px;
+  }
+  .setup__seats {
+    gap: 6px;
+  }
+  .setup__seat .sprite {
+    width: 32px;
+    height: 32px;
+  }
+  .setup__seat input {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .setup__go {
+    gap: 10px;
+  }
+  .setup__footer {
+    margin-top: 2px;
+  }
 }
 
 /* ---------------------------------------------------------------- salas online */

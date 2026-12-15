@@ -942,6 +942,46 @@ const PARLANTE: Grid = [
   '..........',
 ];
 
+// Redes del proyecto (menú de inicio): cámara sobre degradado, al estilo del ícono de Instagram.
+const INSTAGRAM: Grid = [
+  '................',
+  '..rrrRRRRVVVVV..',
+  '.rrrrrRRRRVVVVV.',
+  '.orrwwwwwwwwVVV.',
+  '.oowrrrrRRRRwVV.',
+  '.oowrrrrrRwRwVV.',
+  '.ooworwwwrRRwRV.',
+  '.oowowrrrwrRwRR.',
+  '.yowoworrwrrwRR.',
+  '.yywowoorwrrwRR.',
+  '.yywoowwwrrrwrR.',
+  '.yywyooooorrwrr.',
+  '.yyywwwwwwwwrrr.',
+  '.yyyyyyooooorrr.',
+  '..yyyyyyooooor..',
+  '................',
+];
+
+// "f" blanca sobre azul, al estilo del ícono de Facebook.
+const FACEBOOK: Grid = [
+  '................',
+  '..uuuuuuuuuuuu..',
+  '.uuuuuuuuuuuuuu.',
+  '.uuuuuuuuwwwuuu.',
+  '.uuuuuuuwwwwuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuwwwwwwuuu.',
+  '.uuuuuwwwwwwuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '.uuuuuuuwwuuuuu.',
+  '..uuuuuuwwuuuu..',
+  '................',
+];
+
 const RAYO: Grid = [
   '..........',
   '.....yy...',
@@ -1132,6 +1172,8 @@ export const SPRITES: Record<string, SpriteDef> = {
   parlante: { rows: PARLANTE },
   rayo: { rows: RAYO },
   cine: { rows: CINE },
+  instagram: { rows: INSTAGRAM },
+  facebook: { rows: FACEBOOK },
   flecha: { rows: FLECHA },
   vacio: { rows: BLANK16, outline: false },
 };

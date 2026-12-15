@@ -21,6 +21,12 @@ interface SeatForm {
 
 const STORAGE_KEY = 'armas.setup.v2';
 
+/** Redes sociales del proyecto, abajo a la izquierda del inicio. Cada una usa el sprite de su mismo nombre. */
+const SOCIAL_LINKS = [
+  { sprite: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/ludikagt/' },
+  { sprite: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61597407489514' },
+];
+
 function defaultSeats(): SeatForm[] {
   return [{ name: 'Hugo', isBot: false }, ...Array.from({ length: 5 }, (_, i) => ({ name: `Bot ${i + 2}`, isBot: true }))];
 }
@@ -172,179 +178,194 @@ export function Setup({
         </div>
         <p className="setup__sub">{t.setupSub}</p>
 
-        <div className="setup__field">
-          <span className="setup__label">{t.fighters}</span>
-          <div className="seg">
-            {[2, 3, 4, 5, 6].map((n) => (
-              <button
-                key={n}
-                className={n === count ? 'is-on' : ''}
-                onClick={() => {
-                  tap();
-                  setCount(n);
-                }}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </div>
+        <div className="setup__cols">
+          <div className="setup__col">
+            <div className="setup__field">
+              <span className="setup__label">{t.fighters}</span>
+              <div className="seg">
+                {[2, 3, 4, 5, 6].map((n) => (
+                  <button
+                    key={n}
+                    className={n === count ? 'is-on' : ''}
+                    onClick={() => {
+                      tap();
+                      setCount(n);
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <div className="setup__seats">
-          {seats.slice(0, count).map((s, i) => (
-            <div key={i} className="setup__seat" style={{ '--seat': SEAT_COLORS[i] } as CSSProperties}>
-              <Sprite name={characterOf(i)} scale={3} className="idle" />
-              <input value={s.name} onChange={(e) => update(i, { name: e.target.value })} maxLength={14} aria-label={t.seatNameAria(i + 1)} />
-              <div className="seg seg--small">
+            <div className="setup__seats">
+              {seats.slice(0, count).map((s, i) => (
+                <div key={i} className="setup__seat" style={{ '--seat': SEAT_COLORS[i] } as CSSProperties}>
+                  <Sprite name={characterOf(i)} scale={3} className="idle" />
+                  <input value={s.name} onChange={(e) => update(i, { name: e.target.value })} maxLength={14} aria-label={t.seatNameAria(i + 1)} />
+                  <div className="seg seg--small">
+                    <button
+                      className={!s.isBot ? 'is-on' : ''}
+                      onClick={() => {
+                        tap();
+                        update(i, { isBot: false });
+                      }}
+                    >
+                      {t.human}
+                    </button>
+                    <button
+                      className={s.isBot ? 'is-on' : ''}
+                      onClick={() => {
+                        tap();
+                        update(i, { isBot: true });
+                      }}
+                    >
+                      {t.bot}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="setup__hint">{t.setupHint}</p>
+          </div>
+
+          <div className="setup__col setup__col--opts">
+            <div className="setup__field">
+              <span className="setup__label">{t.deck}</span>
+              <div className="setup__deck">
+                <select
+                  className="setup__select"
+                  value={deckStore.activeId ?? ''}
+                  onChange={(e) => {
+                    tap();
+                    setActiveDeck(e.target.value || null);
+                  }}
+                  aria-label={t.deckAria}
+                >
+                  <option value="">
+                    {t.standard} ({standardTotal} {t.cards(standardTotal)})
+                  </option>
+                  {deckStore.decks.map((d) => {
+                    const n = countDeckTotal(d.counts);
+                    return (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({n} {t.cards(n)})
+                      </option>
+                    );
+                  })}
+                </select>
                 <button
-                  className={!s.isBot ? 'is-on' : ''}
+                  className="btn btn--small"
                   onClick={() => {
                     tap();
-                    update(i, { isBot: false });
+                    onCompendium();
                   }}
                 >
-                  {t.human}
-                </button>
-                <button
-                  className={s.isBot ? 'is-on' : ''}
-                  onClick={() => {
-                    tap();
-                    update(i, { isBot: true });
-                  }}
-                >
-                  {t.bot}
+                  {t.customize}
                 </button>
               </div>
             </div>
-          ))}
-        </div>
-        <p className="setup__hint">{t.setupHint}</p>
+            {deckTooSmall && <p className="setup__warn">{t.deckTooSmall(deckTotal, count * 5, count)}</p>}
 
-        <div className="setup__field">
-          <span className="setup__label">{t.deck}</span>
-          <div className="setup__deck">
-            <select
-              className="setup__select"
-              value={deckStore.activeId ?? ''}
-              onChange={(e) => {
-                tap();
-                setActiveDeck(e.target.value || null);
-              }}
-              aria-label={t.deckAria}
-            >
-              <option value="">
-                {t.standard} ({standardTotal} {t.cards(standardTotal)})
-              </option>
-              {deckStore.decks.map((d) => {
-                const n = countDeckTotal(d.counts);
-                return (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({n} {t.cards(n)})
-                  </option>
-                );
-              })}
-            </select>
-            <button
-              className="btn btn--small"
-              onClick={() => {
-                tap();
-                onCompendium();
-              }}
-            >
-              {t.customize}
-            </button>
+            <div className="setup__field">
+              <span className="setup__label">{t.pace}</span>
+              <div className="seg">
+                <button
+                  className={settings.speed === 'cine' ? 'is-on' : ''}
+                  onClick={() => {
+                    tap();
+                    updateSettings({ speed: 'cine' });
+                  }}
+                >
+                  <Sprite name="cine" scale={2} /> {t.cinematic}
+                </button>
+                <button
+                  className={settings.speed === 'rapido' ? 'is-on' : ''}
+                  onClick={() => {
+                    tap();
+                    updateSettings({ speed: 'rapido' });
+                  }}
+                >
+                  <Sprite name="rayo" scale={2} /> {t.fast}
+                </button>
+              </div>
+            </div>
+
+            <div className="setup__row">
+              <label className="check">
+                <input type="checkbox" checked={dev} onChange={(e) => setDev(e.target.checked)} />
+                {t.devMode}
+              </label>
+              <input
+                className="setup__seed"
+                placeholder={t.seedPlaceholder}
+                value={seed}
+                onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))}
+                aria-label={t.seedAria}
+              />
+            </div>
+
+            <div className="setup__go">
+              <div className="setup__modes">
+                <button className="btn btn--big btn--gold" onClick={start} disabled={deckTooSmall}>
+                  {t.playLocal}
+                  <small>{t.playLocalSub}</small>
+                </button>
+                <button
+                  className="btn btn--big"
+                  disabled={deckTooSmall}
+                  onClick={() => {
+                    tap();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, seats, dev }));
+                    onOnline(seats[0].name.trim() || t.hostDefault, dev, activeDeck?.counts);
+                  }}
+                >
+                  {t.playOnline}
+                  <small>{t.playOnlineSub}</small>
+                </button>
+              </div>
+              <div className="setup__links">
+                <button
+                  className="btn btn--small"
+                  onClick={() => {
+                    tap();
+                    onTutorial();
+                  }}
+                >
+                  {t.howToPlay}
+                </button>
+                <button
+                  className="btn btn--small"
+                  onClick={() => {
+                    tap();
+                    onCompendium();
+                  }}
+                >
+                  {t.compendium}
+                </button>
+                <button
+                  className="btn btn--small"
+                  onClick={() => {
+                    tap();
+                    onGallery();
+                  }}
+                >
+                  {t.viewArt}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-        {deckTooSmall && <p className="setup__warn">{t.deckTooSmall(deckTotal, count * 5, count)}</p>}
-
-        <div className="setup__field">
-          <span className="setup__label">{t.pace}</span>
-          <div className="seg">
-            <button
-              className={settings.speed === 'cine' ? 'is-on' : ''}
-              onClick={() => {
-                tap();
-                updateSettings({ speed: 'cine' });
-              }}
-            >
-              <Sprite name="cine" scale={2} /> {t.cinematic}
-            </button>
-            <button
-              className={settings.speed === 'rapido' ? 'is-on' : ''}
-              onClick={() => {
-                tap();
-                updateSettings({ speed: 'rapido' });
-              }}
-            >
-              <Sprite name="rayo" scale={2} /> {t.fast}
-            </button>
-          </div>
-        </div>
-
-        <div className="setup__row">
-          <label className="check">
-            <input type="checkbox" checked={dev} onChange={(e) => setDev(e.target.checked)} />
-            {t.devMode}
-          </label>
-          <input
-            className="setup__seed"
-            placeholder={t.seedPlaceholder}
-            value={seed}
-            onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))}
-            aria-label={t.seedAria}
-          />
-        </div>
-
-        <div className="setup__go">
-          <div className="setup__modes">
-            <button className="btn btn--big btn--gold" onClick={start} disabled={deckTooSmall}>
-              {t.playLocal}
-              <small>{t.playLocalSub}</small>
-            </button>
-            <button
-              className="btn btn--big"
-              disabled={deckTooSmall}
-              onClick={() => {
-                tap();
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, seats, dev }));
-                onOnline(seats[0].name.trim() || t.hostDefault, dev, activeDeck?.counts);
-              }}
-            >
-              {t.playOnline}
-              <small>{t.playOnlineSub}</small>
-            </button>
-          </div>
-          <div className="setup__links">
-            <button
-              className="btn btn--small"
-              onClick={() => {
-                tap();
-                onTutorial();
-              }}
-            >
-              {t.howToPlay}
-            </button>
-            <button
-              className="btn btn--small"
-              onClick={() => {
-                tap();
-                onCompendium();
-              }}
-            >
-              {t.compendium}
-            </button>
-            <button
-              className="btn btn--small"
-              onClick={() => {
-                tap();
-                onGallery();
-              }}
-            >
-              {t.viewArt}
-            </button>
-          </div>
-        </div>
-        <p className="setup__copyright">{t.copyright}</p>
+        <footer className="setup__footer">
+          <p className="setup__copyright">{t.copyright}</p>
+          <nav className="setup__social" aria-label={t.followUs}>
+            {SOCIAL_LINKS.map((s) => (
+              <a key={s.sprite} href={s.url} target="_blank" rel="noopener noreferrer" title={s.label} aria-label={s.label} onClick={tap}>
+                <Sprite name={s.sprite} scale={2} />
+              </a>
+            ))}
+          </nav>
+        </footer>
       </div>
       <div className="setup__version" aria-label={`v${pkg.version}`}>
         v{pkg.version}
