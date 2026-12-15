@@ -128,7 +128,7 @@ El juego se publica en <https://desarmado.pages.dev/> con **Cloudflare Pages** (
 - Cambios pequeños y enfocados. No reescribas archivos enteros si no hace falta.
 - Antes de entregar: `npm test` y `npm run typecheck` sin errores. Después de un merge con conflictos, también `npm run build`.
 - No agregues dependencias sin necesidad.
-- **Derechos de autor:** el juego es de Hugo Escobar y Mario Flores, con todos los derechos reservados (`LICENSE`). No agregues licencias abiertas (MIT, GPL, Creative Commons…) ni cambies `"license": "UNLICENSED"` en `package.json`. Arte, música y textos nuevos deben ser propios; nada copiado de otros juegos.
+- **Derechos de autor:** el juego es de Ludika, el sello de Hugo Escobar y Mario Flores, con todos los derechos reservados (`LICENSE`). El aviso dice "© 2026 Ludika". No agregues licencias abiertas (MIT, GPL, Creative Commons…) ni cambies `"license": "UNLICENSED"` en `package.json`. Arte, música y textos nuevos deben ser propios; nada copiado de otros juegos.
 
 ## Hoja de ruta
 

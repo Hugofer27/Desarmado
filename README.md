@@ -1,12 +1,12 @@
 # Desarmado
 
-Juego de cartas de pelea para 2 a 6 jugadores, creado por **Hugo Escobar y Mario Flores**. Cada uno empieza desarmado, con 10 PV y 5 cartas; consigue armas con el dado y pega según quién está cerca o lejos en la mesa. Gana el último en pie.
+Juego de cartas de pelea para 2 a 6 jugadores, de **Ludika**, creado por Hugo Escobar y Mario Flores. Cada uno empieza desarmado, con 10 PV y 5 cartas; consigue armas con el dado y pega según quién está cerca o lejos en la mesa. Gana el último en pie.
 
 Este repositorio es la versión digital, hecha para jugarlo, probar cartas nuevas y balancearlo.
 
 **Jugar ahora:** <https://desarmado.pages.dev/>
 
-> © 2026 Hugo Escobar y Mario Flores. **Todos los derechos reservados.** No es código abierto: el juego, sus reglas, cartas, personajes, arte, música y código no se pueden copiar, modificar ni distribuir sin permiso escrito de los autores. Ver [LICENSE](LICENSE).
+> © 2026 Ludika. **Todos los derechos reservados.** No es código abierto: el juego, sus reglas, cartas, personajes, arte, música y código no se pueden copiar, modificar ni distribuir sin permiso escrito de los autores. Ver [LICENSE](LICENSE).
 
 - **Versión actual:** v0.5.1 (diciembre 2026). Mazo estándar de 85 cartas y 6 armas, más Puños.
 - **Reglas:** [REGLAS.md](REGLAS.md) (v0.5).
@@ -93,7 +93,7 @@ Juega partidas bot contra bot y muestra el porcentaje de victorias por arma, el 
 - **v0.3**: baraja Test 2 (85 cartas) como estándar, ajustes de Garrote, Daga y Hacha, tipografía nueva y botón Copiar baraja en el Compendio.
 - **v0.4**: dado de armas gratis y opcional cada turno, idioma español/inglés, vista móvil, fases del turno y descarte a la vista. Online: reconexión automática y entrar a mitad de partida.
 - **v0.5** (diciembre 2026): tutorial interactivo **Cómo jugar**, guía rápida (**?**) en plena partida, placa con el título DESARMADO, rótulo Cercano/Lejano más grande y, al reconectarse online, se entra directo a la partida en vivo sin repetir animaciones.
-- **v0.5.1** (diciembre 2026): **el juego se mudó a <https://desarmado.pages.dev/>** (Cloudflare Pages). El link viejo de GitHub redirige solo, también los links de sala (`#sala=...`). Las preferencias guardadas (música, efectos, Cinemático/Rápido e idioma), las barajas personalizadas del Compendio y el nombre y los asientos recordados se guardan por dirección, así que en el link nuevo empiezan una vez en los valores por defecto. Además: el menú de inicio entra en una sola pantalla en laptops (dos columnas), enlaces a Instagram, Facebook y TikTok del proyecto, aviso de derechos de autor ([LICENSE](LICENSE)) y README al día.
+- **v0.5.1** (diciembre 2026): **el juego se mudó a <https://desarmado.pages.dev/>** (Cloudflare Pages). El link viejo de GitHub redirige solo, también los links de sala (`#sala=...`). Las preferencias guardadas (música, efectos, Cinemático/Rápido e idioma), las barajas personalizadas del Compendio y el nombre y los asientos recordados se guardan por dirección, así que en el link nuevo empiezan una vez en los valores por defecto. Además: el menú de inicio entra en una sola pantalla en laptops (dos columnas), enlaces a Instagram, Facebook y TikTok del proyecto, aviso de derechos de autor a nombre de Ludika ([LICENSE](LICENSE)) y README al día.
 - Hasta ahora se usaron unos **50 USD de API** (Claude) para desarrollarlo.
 
 ## Lo que aprendimos en las primeras partidas
@@ -152,8 +152,8 @@ El link viejo, <https://hugofer27.github.io/Desarmado/>, ya no tiene el juego: s
 
 ## Derechos de autor
 
-© 2026 Hugo Escobar y Mario Flores. Todos los derechos reservados.
+© 2026 Ludika. Todos los derechos reservados.
 
-Desarmado (el juego de cartas físico y esta versión digital) es obra original de sus dos autores: el nombre, las reglas y mecánicas, los textos de reglas y cartas, las cartas, las armas, los personajes, el pixel art, la música, los sonidos y el código. Este repositorio **no** tiene licencia de código abierto. Sin permiso escrito de los autores no se puede copiar, modificar, distribuir, vender ni usar como base para otro juego. Los términos completos están en [LICENSE](LICENSE).
+Ludika es el sello con el que Hugo Escobar y Mario Flores publican sus juegos. Desarmado (el juego de cartas físico y esta versión digital) es obra original de sus dos autores: el nombre, las reglas y mecánicas, los textos de reglas y cartas, las cartas, las armas, los personajes, el pixel art, la música, los sonidos y el código. Este repositorio **no** tiene licencia de código abierto. Sin permiso escrito de los autores no se puede copiar, modificar, distribuir, vender ni usar como base para otro juego. Los términos completos están en [LICENSE](LICENSE).
 
 Las bibliotecas y fuentes de terceros (React, PeerJS, fuentes Alegreya) conservan sus propias licencias.

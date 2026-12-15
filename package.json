@@ -4,7 +4,7 @@
   "version": "0.5.1",
   "type": "module",
   "description": "Versión digital del juego de cartas Desarmado",
-  "author": "Hugo Escobar y Mario Flores",
+  "author": "Ludika (Hugo Escobar y Mario Flores)",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "vite",

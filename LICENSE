@@ -1,8 +1,10 @@
-Copyright © 2026 Hugo Escobar y Mario Flores. Todos los derechos reservados.
+Copyright © 2026 Ludika. Todos los derechos reservados.
 
 DESARMADO
 
-Desarmado es una obra original de Hugo Escobar y Mario Flores (los "autores").
+Ludika es el sello con el que Hugo Escobar y Mario Flores publican sus juegos.
+Desarmado es una obra original de Hugo Escobar y Mario Flores (los "autores"),
+publicada por Ludika.
 Esto incluye el juego de cartas físico y esta versión digital: su nombre, sus
 reglas y mecánicas, los textos de las reglas y de las cartas, las cartas, las
 armas, los personajes, el pixel art, la música, los efectos de sonido, el
@@ -33,19 +35,21 @@ Las bibliotecas y fuentes de terceros que usa el juego (por ejemplo React,
 PeerJS y las fuentes Alegreya) no son obra de los autores y conservan sus
 propias licencias.
 
-Para pedir permiso, escribir a los autores por GitHub:
-https://github.com/Hugofer27/Desarmado
+Para pedir permiso, escribir a Ludika (https://www.instagram.com/ludikagt/)
+o a los autores por GitHub: https://github.com/Hugofer27/Desarmado
 
 -------------------------------------------------------------------------------
 
 English
 
-Copyright © 2026 Hugo Escobar and Mario Flores. All rights reserved.
+Copyright © 2026 Ludika. All rights reserved.
 
-Desarmado is an original work by Hugo Escobar and Mario Flores (the
-"authors"). This covers the physical card game and this digital version: its
-name, rules and mechanics, rules and card text, cards, weapons, characters,
-pixel art, music, sound effects, visual design and source code.
+Ludika is the label under which Hugo Escobar and Mario Flores publish their
+games. Desarmado is an original work by Hugo Escobar and Mario Flores (the
+"authors"), published by Ludika. This covers the physical card game and
+this digital version: its name, rules and mechanics, rules and card text,
+cards, weapons, characters, pixel art, music, sound effects, visual design
+and source code.
 
 The authors reserve all rights to all of the above. This repository is NOT
 open source and carries no license to use it.
@@ -70,5 +74,5 @@ modifying or redistributing the content beyond what those terms say.
 Third-party libraries and fonts used by the game (such as React, PeerJS and
 the Alegreya fonts) are not the authors' work and keep their own licenses.
 
-To ask for permission, contact the authors on GitHub:
-https://github.com/Hugofer27/Desarmado
+To ask for permission, contact Ludika (https://www.instagram.com/ludikagt/)
+or the authors on GitHub: https://github.com/Hugofer27/Desarmado
