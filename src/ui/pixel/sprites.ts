@@ -982,6 +982,26 @@ const FACEBOOK: Grid = [
   '................',
 ];
 
+// Nota musical blanca con sombras celeste y roja sobre negro, al estilo del ícono de TikTok.
+const TIKTOK: Grid = [
+  '................',
+  '..KKKKKKKKKKKK..',
+  '.KKKKKKcccKKKKK.',
+  '.KKKKKKcwwwKKKK.',
+  '.KKKKKKcwwwwKKK.',
+  '.KKKKKKcwwrwwKK.',
+  '.KKKKKKcwwrKwrK.',
+  '.KKKccccwwrKKrK.',
+  '.KKccwwwwwrKKKK.',
+  '.KKcwwwwwwrKKKK.',
+  '.KKKwwwwwwrKKKK.',
+  '.KKKKwwwwrrKKKK.',
+  '.KKKKKrrrrKKKKK.',
+  '.KKKKKKKKKKKKKK.',
+  '..KKKKKKKKKKKK..',
+  '................',
+];
+
 const RAYO: Grid = [
   '..........',
   '.....yy...',
@@ -1174,6 +1194,7 @@ export const SPRITES: Record<string, SpriteDef> = {
   cine: { rows: CINE },
   instagram: { rows: INSTAGRAM },
   facebook: { rows: FACEBOOK },
+  tiktok: { rows: TIKTOK },
   flecha: { rows: FLECHA },
   vacio: { rows: BLANK16, outline: false },
 };

@@ -25,6 +25,7 @@ const STORAGE_KEY = 'armas.setup.v2';
 const SOCIAL_LINKS = [
   { sprite: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/ludikagt/' },
   { sprite: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61597407489514' },
+  { sprite: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@ludika.gt' },
 ];
 
 function defaultSeats(): SeatForm[] {
