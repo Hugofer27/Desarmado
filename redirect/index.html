@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Redirección del link viejo (GitHub Pages) al juego en Cloudflare Pages.
+  index.html y 404.html son iguales: 404.html atrapa cualquier otra ruta bajo /Desarmado/.
+  Se conserva el ?query y el #hash: los links de sala online tienen la forma .../#sala=K7QX2.
+  La subruta /Desarmado/ se descarta: el juego vive en la raíz de desarmado.pages.dev.
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DESARMADO se mudó</title>
+    <script>
+      location.replace('https://desarmado.pages.dev/' + location.search + location.hash);
+    </script>
+    <!-- Respaldo sin JavaScript (dentro de noscript para no competir con el script, que conserva el #sala). -->
+    <noscript><meta http-equiv="refresh" content="0; url=https://desarmado.pages.dev/" /></noscript>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://desarmado.pages.dev/" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0b0d18;
+        color: #f3e6c4;
+        font: 18px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      a {
+        color: #f2c14e;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      El juego se mudó a
+      <a id="link" href="https://desarmado.pages.dev/">desarmado.pages.dev</a>
+    </p>
+    <script>
+      document.getElementById('link').href = 'https://desarmado.pages.dev/' + location.search + location.hash;
+    </script>
+  </body>
+</html>

@@ -1,5 +1,6 @@
-# Publica el juego en GitHub Pages en cada push a main.
-# Resultado: https://hugofer27.github.io/Desarmado/
+# El juego se publica en Cloudflare Pages: https://desarmado.pages.dev/
+# Este workflow corre tests y build en cada push a main, y publica en GitHub Pages
+# (https://hugofer27.github.io/Desarmado/) solo la redirección de redirect/ al link nuevo.
 # En cada pull request hacia main corre los mismos tests y build, sin publicar:
 # así un PR que no compila se ve en rojo antes de aceptarlo.
 name: Publicar en GitHub Pages
@@ -32,10 +33,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # GitHub Pages solo publica la redirección (redirect/), no el juego.
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: redirect
 
   deploy:
     if: github.event_name != 'pull_request'

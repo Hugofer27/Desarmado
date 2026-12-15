@@ -1,9 +1,14 @@
 # Desarmado
 
-Versión digital del juego de cartas de Mario y Hugo, para jugarlo, probar cartas nuevas y balancearlo.
+Juego de cartas de pelea para 2 a 6 jugadores, creado por **Hugo Escobar y Mario Flores**. Cada uno empieza desarmado, con 10 PV y 5 cartas; consigue armas con el dado y pega según quién está cerca o lejos en la mesa. Gana el último en pie.
 
-**Jugar ahora:** <https://hugofer27.github.io/Desarmado/>
+Este repositorio es la versión digital, hecha para jugarlo, probar cartas nuevas y balancearlo.
 
+**Jugar ahora:** <https://desarmado.pages.dev/>
+
+> © 2026 Hugo Escobar y Mario Flores. **Todos los derechos reservados.** No es código abierto: el juego, sus reglas, cartas, personajes, arte, música y código no se pueden copiar, modificar ni distribuir sin permiso escrito de los autores. Ver [LICENSE](LICENSE).
+
+- **Versión actual:** v0.5.1 (diciembre 2026). Mazo estándar de 85 cartas y 6 armas, más Puños.
 - **Reglas:** [REGLAS.md](REGLAS.md) (v0.5).
 - **¿Primera vez?** En el inicio, **Cómo jugar** abre un tutorial guiado sobre la mesa real.
 - **Para programar (o pedirle cambios a una IA):** [AGENTS.md](AGENTS.md).
@@ -24,7 +29,7 @@ La conexión es directa entre navegadores (WebRTC con [PeerJS](https://peerjs.co
 
 ## Correrlo en tu computadora
 
-Necesitas [Node.js](https://nodejs.org) 20 o más nuevo.
+Necesitas [Node.js](https://nodejs.org) 22.12 o más nuevo (la publicación usa Node 24).
 
 ```bash
 npm install
@@ -67,8 +72,11 @@ Los números salen de `src/data/card-stats.json`. Después de cambiar o agregar 
 
 ```bash
 npm run stats                    # 1500 partidas de 2 a 6 jugadores (~1 minuto)
+npm run stats -- --games 100     # prueba rápida
 npm run stats -- --games 4000    # más partidas = números más confiables
 ```
+
+Con 100 partidas los números se mueven bastante entre corridas; para decidir cambios de balance, mejor usar 1000 o más.
 
 ## Balance
 
@@ -85,6 +93,7 @@ Juega partidas bot contra bot y muestra el porcentaje de victorias por arma, el 
 - **v0.3**: baraja Test 2 (85 cartas) como estándar, ajustes de Garrote, Daga y Hacha, tipografía nueva y botón Copiar baraja en el Compendio.
 - **v0.4**: dado de armas gratis y opcional cada turno, idioma español/inglés, vista móvil, fases del turno y descarte a la vista. Online: reconexión automática y entrar a mitad de partida.
 - **v0.5** (diciembre 2026): tutorial interactivo **Cómo jugar**, guía rápida (**?**) en plena partida, placa con el título DESARMADO, rótulo Cercano/Lejano más grande y, al reconectarse online, se entra directo a la partida en vivo sin repetir animaciones.
+- **v0.5.1** (diciembre 2026): **el juego se mudó a <https://desarmado.pages.dev/>** (Cloudflare Pages). El link viejo de GitHub redirige solo, también los links de sala (`#sala=...`). Las preferencias guardadas (música, efectos, Cinemático/Rápido e idioma), las barajas personalizadas del Compendio y el nombre y los asientos recordados se guardan por dirección, así que en el link nuevo empiezan una vez en los valores por defecto. Además: aviso de derechos de autor ([LICENSE](LICENSE)) y README al día.
 - Hasta ahora se usaron unos **50 USD de API** (Claude) para desarrollarlo.
 
 ## Lo que aprendimos en las primeras partidas
@@ -103,17 +112,6 @@ Juega partidas bot contra bot y muestra el porcentaje de victorias por arma, el 
 | Herrero | Bendición | Tu arma actual hace +1 de daño mientras la tengas. | Que valga la pena cuidar y mejorar un arma. |
 | Parada | Defensa | Bloquea un ataque lejano y robas 1 carta. | Una defensa que además premia. |
 
-## Modo de prueba (estadísticas)
-
-El juego trae un modo de prueba donde los bots juegan muchas partidas entre ellos, y de ahí salen las estadísticas del Compendio (% de victorias de cada carta y arma):
-
-```bash
-npm run stats                    # 1500 partidas (lo que usa el Compendio hoy, ~1 minuto)
-npm run stats -- --games 100     # prueba rápida de 100 partidas
-```
-
-Con 100 partidas los números se mueven bastante entre corridas; para decidir cambios de balance, mejor usar 1000 o más.
-
 ## Hoja de ruta
 
 1. ✅ **Jugar online.** Sala con link; cada uno desde su computadora.
@@ -122,10 +120,11 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
 4. ⏳ **Versión para 2 jugadores.** Reglas pensadas para 2 (por ejemplo, poder acercarse o alejarse como acción).
 5. ⏳ **Crear cartas fácil.** Un editor dentro del juego para inventar una carta (nombre, tipo, texto, copias y arte) y probarla en una partida sin tocar código.
 
-## Colaborar (Mario)
+## Colaborar
 
-1. Hugo te invita como colaborador en GitHub (Settings → Collaborators) y aceptas el correo.
-2. Bajas el proyecto y lo corres:
+Solo Hugo y Mario trabajan en el repositorio, como colaboradores de GitHub. Nadie más puede subir cambios.
+
+1. Bajas el proyecto y lo corres:
 
    ```bash
    git clone https://github.com/Hugofer27/Desarmado.git
@@ -134,7 +133,7 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
    npm run dev
    ```
 
-3. Haces cambios (a mano o con tu IA: que lea primero [AGENTS.md](AGENTS.md)), revisas que todo pase y los subes:
+2. Haces cambios (a mano o con tu IA: que lea primero [AGENTS.md](AGENTS.md)), revisas que todo pase y los subes:
 
    ```bash
    npm test
@@ -145,6 +144,16 @@ Con 100 partidas los números se mueven bastante entre corridas; para decidir ca
    git push
    ```
 
-Cada push a `main` publica el juego solo en <https://hugofer27.github.io/Desarmado/> en un par de minutos (pestaña **Actions** en GitHub para ver el avance). Si los tests **o el build** fallan, no se publica: `npm test` solo prueba el motor, y `npm run build` además revisa los tipos de TypeScript de todo el juego.
+Cada push a `main` publica el juego solo en <https://desarmado.pages.dev/> en un par de minutos: lo hace Cloudflare Pages, que corre `npm test` y `npm run build` antes de publicar. Si los tests **o el build** fallan, no se publica: `npm test` solo prueba el motor, y `npm run build` además revisa los tipos de TypeScript de todo el juego. Un push a otra rama no toca el juego publicado: crea una vista previa en un link propio (`<código>.desarmado.pages.dev`).
 
-**Si trabajas en una rama** (por ejemplo `v0.5`) y traes `main` con un merge, corre otra vez `npm test` y `npm run build` antes de subir: al resolver conflictos es fácil quedarse con una mitad de cada lado y que el juego deje de compilar.
+El link viejo, <https://hugofer27.github.io/Desarmado/>, ya no tiene el juego: solo redirige al nuevo, y los links de sala viejos siguen funcionando.
+
+**Si trabajas en una rama** (por ejemplo `v0.5`), súbela y abre un pull request hacia `main`. En cada pull request corren los mismos tests y build, sin publicar: si sale en rojo, no se acepta hasta arreglarlo. Si traes `main` a tu rama con un merge, corre otra vez `npm test` y `npm run build` antes de subir: al resolver conflictos es fácil quedarse con una mitad de cada lado y que el juego deje de compilar.
+
+## Derechos de autor
+
+© 2026 Hugo Escobar y Mario Flores. Todos los derechos reservados.
+
+Desarmado (el juego de cartas físico y esta versión digital) es obra original de sus dos autores: el nombre, las reglas y mecánicas, los textos de reglas y cartas, las cartas, las armas, los personajes, el pixel art, la música, los sonidos y el código. Este repositorio **no** tiene licencia de código abierto. Sin permiso escrito de los autores no se puede copiar, modificar, distribuir, vender ni usar como base para otro juego. Los términos completos están en [LICENSE](LICENSE).
+
+Las bibliotecas y fuentes de terceros (React, PeerJS, fuentes Alegreya) conservan sus propias licencias.

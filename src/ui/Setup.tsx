@@ -344,6 +344,7 @@ export function Setup({
             </button>
           </div>
         </div>
+        <p className="setup__copyright">{t.copyright}</p>
       </div>
       <div className="setup__version" aria-label={`v${pkg.version}`}>
         v{pkg.version}

@@ -1,0 +1,74 @@
+Copyright © 2026 Hugo Escobar y Mario Flores. Todos los derechos reservados.
+
+DESARMADO
+
+Desarmado es una obra original de Hugo Escobar y Mario Flores (los "autores").
+Esto incluye el juego de cartas físico y esta versión digital: su nombre, sus
+reglas y mecánicas, los textos de las reglas y de las cartas, las cartas, las
+armas, los personajes, el pixel art, la música, los efectos de sonido, el
+diseño visual y el código fuente.
+
+Los autores se reservan todos los derechos sobre todo lo anterior. Este
+repositorio NO tiene una licencia de código abierto ni de uso libre.
+
+Sin permiso previo y por escrito de los autores, nadie puede:
+
+1. Copiar, reproducir, distribuir, publicar ni vender el juego, ni ninguna de
+   sus partes (código, reglas, cartas, arte, música o textos).
+2. Crear obras derivadas: adaptaciones, versiones modificadas, traducciones,
+   expansiones, juegos físicos o digitales basados en Desarmado, sus reglas,
+   sus cartas o sus personajes.
+3. Usar el nombre "Desarmado", sus cartas, sus personajes o su arte para
+   identificar otro juego, producto o servicio.
+4. Usar el juego o sus partes con fines comerciales.
+
+Poder ver este repositorio o jugar el juego publicado no concede ninguna
+licencia ni ningún otro derecho. Si el repositorio es público en GitHub, la
+única excepción es la que exigen los Términos de Servicio de GitHub: ver el
+repositorio y hacerle un fork dentro de GitHub. Esa excepción no permite
+usar, modificar ni redistribuir el contenido fuera de lo que dicen esos
+términos.
+
+Las bibliotecas y fuentes de terceros que usa el juego (por ejemplo React,
+PeerJS y las fuentes Alegreya) no son obra de los autores y conservan sus
+propias licencias.
+
+Para pedir permiso, escribir a los autores por GitHub:
+https://github.com/Hugofer27/Desarmado
+
+-------------------------------------------------------------------------------
+
+English
+
+Copyright © 2026 Hugo Escobar and Mario Flores. All rights reserved.
+
+Desarmado is an original work by Hugo Escobar and Mario Flores (the
+"authors"). This covers the physical card game and this digital version: its
+name, rules and mechanics, rules and card text, cards, weapons, characters,
+pixel art, music, sound effects, visual design and source code.
+
+The authors reserve all rights to all of the above. This repository is NOT
+open source and carries no license to use it.
+
+Without the authors' prior written permission, no one may:
+
+1. Copy, reproduce, distribute, publish or sell the game or any part of it
+   (code, rules, cards, art, music or text).
+2. Create derivative works: adaptations, modified versions, translations,
+   expansions, or physical or digital games based on Desarmado, its rules,
+   its cards or its characters.
+3. Use the name "Desarmado", its cards, characters or art to identify another
+   game, product or service.
+4. Use the game or any part of it for commercial purposes.
+
+Being able to view this repository or play the published game grants no
+license or other right. If the repository is public on GitHub, the only
+exception is the one required by the GitHub Terms of Service: viewing the
+repository and forking it on GitHub. That exception does not allow using,
+modifying or redistributing the content beyond what those terms say.
+
+Third-party libraries and fonts used by the game (such as React, PeerJS and
+the Alegreya fonts) are not the authors' work and keep their own licenses.
+
+To ask for permission, contact the authors on GitHub:
+https://github.com/Hugofer27/Desarmado

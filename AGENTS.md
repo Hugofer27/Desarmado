@@ -113,11 +113,13 @@ Edita `src/engine/weapons.ts` (daño `near`/`far` y rasgos) y la tabla de la sec
 - **Reconexión**: cada pestaña tiene una ficha (`guestToken`, en `sessionStorage`) que manda en el `hello`. El anfitrión reconoce al que vuelve por ficha (aunque aún no lo haya dado por caído) o, si su asiento está libre, por nombre. El invitado que pierde la conexión pasa a `reconnecting` y reintenta solo cada 8 s durante 2 min; al recargar la página entra solo (`rememberedName`).
 - **Llamada de vuelta**: no hay servidor de relevo (TURN); los de PeerJS ya no existen. La partida viaja directo entre navegadores, y con algunos routers solo conecta uno de los dos sentidos: conecta cuando ese router es el lado que contesta la llamada. Por eso, si el canal que abre un invitado no conecta en 3 s (`DIAL_BACK_MS`), el anfitrión lo llama de vuelta y el invitado se queda con el primer canal que abra. Una VPN o un firewall que bloquee WebRTC sigue sin poder conectar; para eso haría falta un TURN propio (`config.iceServers` en los `new Peer`).
 - **Entrar a mitad de partida**: el nuevo toma el asiento de un bot vivo (`claimSeat` en `useMatch.ts` → `takeSeat`); si no hay, espera en la sala (`lobby` con `started: true`) y entra en la revancha. Nunca toma el asiento de un invitado desconectado.
-- Si cambias la forma de `GameState`, el modo online sigue funcionando solo si anfitrión e invitado usan la misma versión del juego (la de GitHub Pages).
+- Si cambias la forma de `GameState`, el modo online sigue funcionando solo si anfitrión e invitado usan la misma versión del juego (la publicada en desarmado.pages.dev).
 
 ## Publicación
 
-Cada push a `main` corre `.github/workflows/pages.yml`: tests, build y publicación en <https://hugofer27.github.io/Desarmado/>. Si los tests o el build fallan, no se publica (el build incluye `tsc`: un error de tipos en la UI también lo frena).
+El juego se publica en <https://desarmado.pages.dev/> con **Cloudflare Pages** (proyecto `desarmado`, conectado a este repo). Cada push a `main` corre `npm test && npm run build` y publica `dist`. Si los tests o el build fallan, no se publica (el build incluye `tsc`: un error de tipos en la UI también lo frena). Un push a otra rama crea una vista previa en `<hash>.desarmado.pages.dev`.
+
+**GitHub Pages** (<https://hugofer27.github.io/Desarmado/>) ya no tiene el juego: solo redirige al link nuevo, conservando el `#sala=...` de los links de sala viejos. Esa redirección vive en `redirect/` y la publica `.github/workflows/pages.yml`, que también corre tests y build en cada push y en cada pull request hacia `main` (así un PR que no compila sale en rojo). La redirección necesita que el repo siga público: en el plan gratis, GitHub Pages no publica repos privados.
 
 ## Convenciones
 
@@ -126,6 +128,7 @@ Cada push a `main` corre `.github/workflows/pages.yml`: tests, build y publicaci
 - Cambios pequeños y enfocados. No reescribas archivos enteros si no hace falta.
 - Antes de entregar: `npm test` y `npm run typecheck` sin errores. Después de un merge con conflictos, también `npm run build`.
 - No agregues dependencias sin necesidad.
+- **Derechos de autor:** el juego es de Hugo Escobar y Mario Flores, con todos los derechos reservados (`LICENSE`). No agregues licencias abiertas (MIT, GPL, Creative Commons…) ni cambies `"license": "UNLICENSED"` en `package.json`. Arte, música y textos nuevos deben ser propios; nada copiado de otros juegos.
 
 ## Hoja de ruta
 

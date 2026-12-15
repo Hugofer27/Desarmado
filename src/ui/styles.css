@@ -332,6 +332,14 @@ select {
   opacity: 0.85;
   pointer-events: none;
 }
+/* Aviso de derechos de autor, al pie del panel de inicio. */
+.setup__copyright {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+  opacity: 0.85;
+}
 .setup__panel {
   width: min(600px, 100%);
   padding: 26px 32px 30px;
