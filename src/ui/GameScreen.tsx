@@ -19,6 +19,7 @@ import {
   CardView,
   Center,
   characterOf,
+  cleanLog,
   LogPanel,
   MyBoard,
   Seat,
@@ -39,12 +40,14 @@ import {
   proxLabel,
   songName,
   translateError,
+  translateLog,
   translateReason,
   useT,
   weaponName,
 } from './i18n';
 import { Sprite } from './pixel/Sprite';
 import { PALETTE } from './pixel/sprites';
+import { isTouchDevice } from './fullscreen';
 import { Scene } from './Scene';
 import { updateSettings, useSettings } from './settings';
 import { createTutorialState, tutorialBotAction, type TutorialStage } from './tutorial';
@@ -81,12 +84,20 @@ export function GameScreen({
   const [inspected, setInspected] = useState<PlayerId | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [winW, setWinW] = useState(() => window.innerWidth);
+  const [winH, setWinH] = useState(() => window.innerHeight);
   useEffect(() => {
-    const onResize = () => setWinW(window.innerWidth);
+    const onResize = () => {
+      setWinW(window.innerWidth);
+      setWinH(window.innerHeight);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const isMobile = winW <= 820;
+  // Teléfono acostado: mesa en arco (rivales en el borde, tu mano abajo). Gana sobre la vista vertical.
+  const isLand = winH <= 540 && winW > winH;
+  const isMobile = !isLand && winW <= 820;
+  // Piezas compactas y de toque (ficha chica, tocar un rival abre su detalle, crónica en cajón).
+  const compact = isMobile || isLand;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const tutorialInit = useMemo(() => (tutorial ? createTutorialState(lang) : undefined), [tutorial]);
@@ -484,7 +495,7 @@ export function GameScreen({
       act({ type: 'play', cardUid: mode.uid, targets: [target] });
       return;
     }
-    if (isMobile && target !== viewer && !shown[target]?.eliminated) {
+    if (compact && target !== viewer && !shown[target]?.eliminated) {
       audio.play('click');
       setInspected((cur) => (cur === target ? null : target));
     }
@@ -577,6 +588,20 @@ export function GameScreen({
   };
   const seatStyle = (pid: PlayerId): CSSProperties => {
     const k = (pid - viewer + n) % n;
+    if (isLand) {
+      // Arco: el vecino de la izquierda abajo a la izquierda, los lejanos arriba y el de la derecha
+      // abajo a la derecha, sobre el borde de la mesa que dibuja Scene (variant "arco").
+      // Con 6, los vecinos del de enfrente bajan un poco para no taparle el arma.
+      const deg = n === 6 ? [208, 232, 270, 308, 332][k - 1] : 180 + ((k - 0.5) * 180) / (n - 1);
+      const arc = (deg * Math.PI) / 180;
+      const x = 50 + (n >= 5 ? 46 : 40) * Math.cos(arc);
+      return {
+        // la ficha nunca pasa el borde ni la muesca del teléfono (--safe-l / --safe-r)
+        left: `clamp(calc(var(--safe-l) + 132px), ${x}%, calc(100% - var(--safe-r) - 132px))`,
+        top: `${73 + 48 * Math.sin(arc)}%`,
+        ...lungeStyle(pid),
+      };
+    }
     const ang = ((90 + (k * 360) / n) * Math.PI) / 180;
     return { left: `${50 + 37 * Math.cos(ang)}%`, top: `${55 + 41 * Math.sin(ang)}%`, ...lungeStyle(pid) };
   };
@@ -593,7 +618,10 @@ export function GameScreen({
 
   const fan = me.hand.length;
   const span = Math.max(260, winW - (winW <= 1350 ? 250 : 310) - 2 * 200 - 156);
-  const spread = Math.min(122, span / Math.max(fan - 1, 1));
+  // Acostado, la mano va entre tu ficha (izquierda) y los botones (derecha).
+  const landSpan = winW - 16 - 4 - Math.min(176, winW * 0.22) - 10 - 112 - 24;
+  const spread = isLand ? Math.max(24, Math.min(80, landSpan / Math.max(fan - 1, 1))) : Math.min(122, span / Math.max(fan - 1, 1));
+  const lastLog = s.log[s.log.length - 1];
   const danger = !meShown.eliminated && meShown.hp > 0 && meShown.hp <= 3 && !me.isBot;
   const winner = s.result?.winner ?? null;
   const inspectedPlayer = inspected !== null && !shown[inspected]?.eliminated ? shown[inspected] : null;
@@ -648,32 +676,131 @@ export function GameScreen({
     setDiscardOpen(true);
   };
 
+  // Franja de arriba: en el teléfono acostado van las tres en una sola fila (.land-top).
+  const turnTrack = (
+  <div className="turn-track">
+    <ol className="turn-steps" role="list" aria-label={t.turnSteps}>
+      {steps.map((step, index) => {
+        const defenseStep = defending && step.id === 'attack';
+        return (
+          <li key={step.id} aria-current={!ended && index === stepIndex ? 'step' : undefined}
+            className={defenseStep ? 'is-defense' : index < stepIndex ? 'is-past' : undefined}
+            aria-label={defenseStep ? `${step.label} · ${t.turnDefense}` : undefined}>
+            {defenseStep ? t.turnDefense : step.label}
+          </li>
+        );
+      })}
+    </ol>
+    <button type="button" className="turn-track__discard" aria-haspopup="dialog"
+      aria-label={t.openDiscard(s.discard.length)} onClick={openDiscard}>
+      {t.discardPile} <strong>{s.discard.length}</strong>
+    </button>
+  </div>
+  );
+  const topbar = (
+  <div className="topbar">
+    <button
+      className="btn btn--small"
+      onClick={() => {
+        audio.play('click');
+        onExit();
+      }}
+    >
+      {t.menu}
+    </button>
+    <span className="topbar__turn">{t.turnN(s.turn.number)}</span>
+    {roomCode && (
+      <button className="topbar__room" title={t.copyRoomLink} onClick={copyRoomLink}>
+        {linkCopied ? t.copied : t.roomCode(roomCode)}
+      </button>
+    )}
+  </div>
+  );
+  const hud = (
+  <div className="hud">
+    {compact && (
+      <button
+        className={`hud__btn hud__btn--text${logOpen ? ' is-active' : ''}`}
+        onClick={() => {
+          audio.play('click');
+          setLogOpen((v) => !v);
+        }}
+        title={t.chronicle}
+      >
+        {t.chronicle}
+      </button>
+    )}
+    {!isLand && <LangToggle compact />}
+    <div className="seg seg--hud" role="group" aria-label={t.paceGroupAria}>
+      <button
+        className={settings.speed === 'cine' ? 'is-on' : ''}
+        onClick={() => {
+          audio.play('click');
+          updateSettings({ speed: 'cine' });
+        }}
+        title={t.cineTitle}
+      >
+        <Sprite name="cine" scale={2} /> {!compact && t.cineShort}
+      </button>
+      <button
+        className={settings.speed === 'rapido' ? 'is-on' : ''}
+        onClick={() => {
+          audio.play('click');
+          updateSettings({ speed: 'rapido' });
+        }}
+        title={t.fastTitle}
+      >
+        <Sprite name="rayo" scale={2} /> {!compact && t.fast}
+      </button>
+    </div>
+    <button
+      className={`hud__btn${settings.music ? '' : ' is-off'}`}
+      onClick={() => {
+        audio.unlock();
+        updateSettings({ music: !settings.music });
+      }}
+      title={settings.music ? t.musicOnTitle(songName(audio.songName, lang)) : t.musicOffTitle}
+      aria-pressed={settings.music}
+    >
+      <Sprite name="nota" scale={2} />
+    </button>
+    <button
+      className={`hud__btn${settings.sfx ? '' : ' is-off'}`}
+      onClick={() => {
+        audio.unlock();
+        updateSettings({ sfx: !settings.sfx });
+        audio.play('click');
+      }}
+      title={settings.sfx ? t.sfxOnTitle : t.sfxOffTitle}
+      aria-pressed={settings.sfx}
+    >
+      <Sprite name="parlante" scale={2} />
+    </button>
+    <button
+      className={`hud__btn hud__btn--help${helpOpen ? ' is-active' : ''}`}
+      onClick={() => {
+        audio.unlock();
+        audio.play('click');
+        setHelpOpen((v) => !v);
+      }}
+      title={t.helpBtnTitle}
+      aria-label={t.helpBtnTitle}
+      aria-pressed={helpOpen}
+    >
+      ?
+    </button>
+  </div>
+  );
+
   return (
-    <div className={`game${shake}${isMobile ? ' game--mobile' : ''}${tutFocusClass}`}>
-      <Scene arenaRef={arenaRef} />
+    <div className={`game${shake}${isMobile ? ' game--mobile' : ''}${isLand ? ' game--land' : ''}${tutFocusClass}`}>
+      <Scene arenaRef={arenaRef} variant={isLand ? 'arco' : 'mesa'} />
       {danger && <div className="danger" />}
 
-      <div className="turn-track">
-        <ol className="turn-steps" role="list" aria-label={t.turnSteps}>
-          {steps.map((step, index) => {
-            const defenseStep = defending && step.id === 'attack';
-            return (
-              <li key={step.id} aria-current={!ended && index === stepIndex ? 'step' : undefined}
-                className={defenseStep ? 'is-defense' : index < stepIndex ? 'is-past' : undefined}
-                aria-label={defenseStep ? `${step.label} · ${t.turnDefense}` : undefined}>
-                {defenseStep ? t.turnDefense : step.label}
-              </li>
-            );
-          })}
-        </ol>
-        <button type="button" className="turn-track__discard" aria-haspopup="dialog"
-          aria-label={t.openDiscard(s.discard.length)} onClick={openDiscard}>
-          {t.discardPile} <strong>{s.discard.length}</strong>
-        </button>
-      </div>
+      {!isLand && turnTrack}
 
       <main className="arena" ref={arenaRef}>
-        {!isMobile && (
+        {!compact && (
           <>
             <div className="torch torch--l">
               <Sprite name="llama_a" scale={3} className="torch__flame torch__flame--a" />
@@ -689,100 +816,21 @@ export function GameScreen({
         )}
         <div className="table-anchor" ref={anchorRef('table')} />
 
-        <div className="topbar">
-          <button
-            className="btn btn--small"
-            onClick={() => {
-              audio.play('click');
-              onExit();
-            }}
-          >
-            {t.menu}
-          </button>
-          <span className="topbar__turn">{t.turnN(s.turn.number)}</span>
-          {roomCode && (
-            <button className="topbar__room" title={t.copyRoomLink} onClick={copyRoomLink}>
-              {linkCopied ? t.copied : t.roomCode(roomCode)}
-            </button>
-          )}
-        </div>
-
-        <div className="hud">
-          {isMobile && (
-            <button
-              className={`hud__btn hud__btn--text${logOpen ? ' is-active' : ''}`}
-              onClick={() => {
-                audio.play('click');
-                setLogOpen((v) => !v);
-              }}
-              title={t.chronicle}
-            >
-              {t.chronicle}
-            </button>
-          )}
-          <LangToggle compact />
-          <div className="seg seg--hud" role="group" aria-label={t.paceGroupAria}>
-            <button
-              className={settings.speed === 'cine' ? 'is-on' : ''}
-              onClick={() => {
-                audio.play('click');
-                updateSettings({ speed: 'cine' });
-              }}
-              title={t.cineTitle}
-            >
-              <Sprite name="cine" scale={2} /> {!isMobile && t.cineShort}
-            </button>
-            <button
-              className={settings.speed === 'rapido' ? 'is-on' : ''}
-              onClick={() => {
-                audio.play('click');
-                updateSettings({ speed: 'rapido' });
-              }}
-              title={t.fastTitle}
-            >
-              <Sprite name="rayo" scale={2} /> {!isMobile && t.fast}
-            </button>
+        {isLand ? (
+          <div className="land-top">
+            {topbar}
+            {turnTrack}
+            {hud}
           </div>
-          <button
-            className={`hud__btn${settings.music ? '' : ' is-off'}`}
-            onClick={() => {
-              audio.unlock();
-              updateSettings({ music: !settings.music });
-            }}
-            title={settings.music ? t.musicOnTitle(songName(audio.songName, lang)) : t.musicOffTitle}
-            aria-pressed={settings.music}
-          >
-            <Sprite name="nota" scale={2} />
-          </button>
-          <button
-            className={`hud__btn${settings.sfx ? '' : ' is-off'}`}
-            onClick={() => {
-              audio.unlock();
-              updateSettings({ sfx: !settings.sfx });
-              audio.play('click');
-            }}
-            title={settings.sfx ? t.sfxOnTitle : t.sfxOffTitle}
-            aria-pressed={settings.sfx}
-          >
-            <Sprite name="parlante" scale={2} />
-          </button>
-          <button
-            className={`hud__btn hud__btn--help${helpOpen ? ' is-active' : ''}`}
-            onClick={() => {
-              audio.unlock();
-              audio.play('click');
-              setHelpOpen((v) => !v);
-            }}
-            title={t.helpBtnTitle}
-            aria-label={t.helpBtnTitle}
-            aria-pressed={helpOpen}
-          >
-            ?
-          </button>
-        </div>
+        ) : (
+          <>
+            {topbar}
+            {hud}
+          </>
+        )}
         {busy && (
           <button type="button" className="skiphint" onClick={() => director.skip()}>
-            {t.skipHint}
+            {isTouchDevice() ? t.skipHintTouch : t.skipHint}
           </button>
         )}
 
@@ -828,6 +876,7 @@ export function GameScreen({
               chestRef={anchorRef('chest')}
               dieRef={anchorRef('die')}
               onOpenDiscard={openDiscard}
+              land={isLand}
             />
             {shown
               .filter((p) => p.id !== viewer)
@@ -845,6 +894,7 @@ export function GameScreen({
                   fxClass={fxClassFor(p.id)}
                   anchorRef={anchorRef(`p${p.id}`)}
                   tipSide={tipSide(p.id)}
+                  land={isLand}
                 />
               ))}
           </>
@@ -970,8 +1020,8 @@ export function GameScreen({
         )}
       </main>
 
-      {isMobile && logOpen && <div className="side-backdrop" onClick={() => setLogOpen(false)} />}
-      <LogPanel s={s} mobileOpen={logOpen} onClose={isMobile ? () => setLogOpen(false) : undefined} />
+      {compact && logOpen && <div className="side-backdrop" onClick={() => setLogOpen(false)} />}
+      <LogPanel s={s} mobileOpen={logOpen} onClose={compact ? () => setLogOpen(false) : undefined} />
 
       <section className="bottom">
         <div className="myboard-wrap" style={lungeStyle(viewer)}>
@@ -983,10 +1033,11 @@ export function GameScreen({
             fxClass={fxClassFor(viewer)}
             anchorRef={anchorRef(`p${viewer}`)}
             mobile={isMobile}
+            land={isLand}
           />
         </div>
 
-        <div className={`hand${isMobile ? ' hand--mobile' : ''}`}>
+        <div className={`hand${isMobile ? ' hand--mobile' : ''}${isLand ? ' hand--land' : ''}`}>
           {!needsCurtain &&
             me.hand.map((c, i) => {
               const off = i - (fan - 1) / 2;
@@ -1000,8 +1051,8 @@ export function GameScreen({
                       ? undefined
                       : ({
                           '--x': `${off * spread}px`,
-                          '--y': `${Math.abs(off) ** 1.6 * 5}px`,
-                          '--rot': `${off * 3.5}deg`,
+                          '--y': `${Math.abs(off) ** 1.6 * (isLand ? 3 : 5)}px`,
+                          '--rot': `${off * (isLand ? 3 : 3.5)}deg`,
                           zIndex: i + 1,
                         } as CSSProperties)
                   }
@@ -1019,6 +1070,19 @@ export function GameScreen({
         </div>
 
         <div className="actions">
+          {isLand && lastLog && (
+            <button
+              type="button"
+              className="ticker"
+              onClick={() => {
+                audio.play('click');
+                setLogOpen(true);
+              }}
+              title={t.chronicle}
+            >
+              {translateLog(cleanLog(lastLog.text), lang)}
+            </button>
+          )}
           {prompt?.kind === 'weapon' && (
             <>
               <button className="btn btn--gold" onClick={() => act({ type: 'roll' })}>
@@ -1209,7 +1273,7 @@ export function GameScreen({
         </div>
       )}
 
-      {isMobile && inspectedPlayer && (
+      {compact && inspectedPlayer && (
         <div className="overlay overlay--light" onClick={() => setInspected(null)}>
           <div onClick={(e) => e.stopPropagation()}>
             <SeatDetails

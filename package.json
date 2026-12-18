@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "sim": "tsx src/sim/simulate.ts",
-    "stats": "tsx src/sim/stats.ts"
+    "stats": "tsx src/sim/stats.ts",
+    "icons": "tsx src/tools/icons.ts"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

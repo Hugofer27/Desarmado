@@ -262,6 +262,7 @@ export function Seat({
   anchorRef,
   tipSide,
   mobile = false,
+  land = false,
 }: {
   s: GameState;
   p: Player & { dying?: boolean };
@@ -275,14 +276,18 @@ export function Seat({
   fxClass: string;
   anchorRef: Ref<HTMLDivElement>;
   mobile?: boolean;
+  /** Teléfono acostado: ficha compacta sobre el arco de la mesa. */
+  land?: boolean;
 }) {
   const { lang, t } = useT();
+  const small = mobile || land;
   const active = s.turn.player === p.id && !s.result;
   const deciding = s.prompt?.player === p.id && !active;
   const prox = proximity(s, viewer, p.id);
   const cls = [
     'seat',
     mobile && 'seat--mobile',
+    land && 'seat--land',
     active && 'is-active',
     deciding && 'is-deciding',
     targetable && 'is-targetable',
@@ -297,9 +302,9 @@ export function Seat({
     <div className={cls} style={{ ...style, '--seat': SEAT_COLORS[p.id] } as CSSProperties} onClick={onClick}>
       <div className="seat__figure" ref={anchorRef}>
         {p.eliminated ? (
-          <Sprite name="lapida" scale={mobile ? 2 : 3} />
+          <Sprite name="lapida" scale={small ? 2 : 3} />
         ) : (
-          <Sprite name={characterOf(p.id)} scale={mobile ? 2 : 3} className="idle" />
+          <Sprite name={characterOf(p.id)} scale={small ? 2 : 3} className="idle" />
         )}
         {p.prostrated && !p.eliminated && <Dizzy />}
       </div>
@@ -311,9 +316,9 @@ export function Seat({
         {!p.eliminated ? (
           <>
             <div className="seat__vitals">
-              <Hearts hp={p.hp} base={s.options.startingHp} compact={mobile} />
-              <ArmorPips p={p} compact={mobile} />
-              {mobile && (
+              <Hearts hp={p.hp} base={s.options.startingHp} compact={small} />
+              <ArmorPips p={p} compact={small} />
+              {small && (
                 <span className="handcount" title={t.cardsInHand}>
                   <Sprite name="dorso" scale={2} />
                   {p.hand.length}
@@ -322,7 +327,7 @@ export function Seat({
             </div>
             <div className="seat__row">
               <WeaponChip weapon={p.weapon} />
-              {!mobile && (
+              {!small && (
                 <span className="handcount" title={t.cardsInHand}>
                   <Sprite name="dorso" scale={2} />
                   {p.hand.length}
@@ -345,7 +350,7 @@ export function Seat({
       </div>
       {active && <span className="seat__flag">{t.turnFlag}</span>}
       {deciding && <span className="seat__flag seat__flag--deciding">{t.decideFlag}</span>}
-      {!p.eliminated && !mobile && <SeatDetails s={s} p={p} viewer={viewer} side={tipSide} />}
+      {!p.eliminated && !small && <SeatDetails s={s} p={p} viewer={viewer} side={tipSide} />}
     </div>
   );
 }
@@ -360,6 +365,7 @@ export function MyBoard({
   fxClass,
   anchorRef,
   mobile = false,
+  land = false,
 }: {
   s: GameState;
   p: Player & { dying?: boolean };
@@ -368,12 +374,14 @@ export function MyBoard({
   fxClass: string;
   anchorRef: Ref<HTMLDivElement>;
   mobile?: boolean;
+  land?: boolean;
 }) {
   const { t } = useT();
+  const small = mobile || land;
   const active = s.turn.player === p.id && !s.result;
   return (
-    <div className={`myboard${mobile ? ' myboard--mobile' : ''}`}>
-      {!mobile && (
+    <div className={`myboard${mobile ? ' myboard--mobile' : ''}${land ? ' myboard--land' : ''}`}>
+      {!small && (
         <div className="myboard__side myboard__side--curses">
           <EffectList cards={p.curses} kind="curse" label={t.curses} />
         </div>
@@ -385,9 +393,9 @@ export function MyBoard({
       >
         <div className="myboard__figure" ref={anchorRef}>
           {p.eliminated ? (
-            <Sprite name="lapida" scale={mobile ? 3 : 4} />
+            <Sprite name="lapida" scale={small ? 3 : 4} />
           ) : (
-            <Sprite name={characterOf(p.id)} scale={mobile ? 3 : 4} className="idle" />
+            <Sprite name={characterOf(p.id)} scale={small ? 3 : 4} className="idle" />
           )}
           {p.prostrated && !p.eliminated && <Dizzy />}
         </div>
@@ -398,19 +406,19 @@ export function MyBoard({
             {p.eliminated && <span className="tag">{t.eliminated}</span>}
           </div>
           <div className="myboard__vitals">
-            <Hearts hp={p.hp} base={s.options.startingHp} scale={mobile ? 2 : 3} compact={mobile} />
-            <ArmorPips p={p} scale={mobile ? 2 : 3} compact={mobile} />
+            <Hearts hp={p.hp} base={s.options.startingHp} scale={small ? 2 : 3} compact={small} />
+            <ArmorPips p={p} scale={small ? 2 : 3} compact={small} />
           </div>
-          {mobile && (p.curses.length > 0 || p.blessings.length > 0) && (
+          {small && (p.curses.length > 0 || p.blessings.length > 0) && (
             <div className="myboard__mobile-statuses">
               <StatusIcons cards={p.curses} kind="curse" />
               <StatusIcons cards={p.blessings} kind="blessing" />
             </div>
           )}
         </div>
-        <WeaponChip weapon={p.weapon} big={!mobile} />
+        <WeaponChip weapon={p.weapon} big={!small} />
       </div>
-      {!mobile && (
+      {!small && (
         <div className="myboard__side myboard__side--blessings">
           <EffectList cards={p.blessings} kind="blessing" label={t.blessings} />
         </div>
@@ -430,6 +438,7 @@ export function Center({
   dieRef,
   onOpenDiscard,
   mobile = false,
+  land = false,
 }: {
   s: GameState;
   players: Player[];
@@ -439,10 +448,12 @@ export function Center({
   dieRef: Ref<HTMLDivElement>;
   onOpenDiscard: () => void;
   mobile?: boolean;
+  land?: boolean;
 }) {
   const { lang, t } = useT();
+  const small = mobile || land;
   return (
-    <div className={`center${mobile ? ' center--mobile' : ''}`}>
+    <div className={`center${mobile ? ' center--mobile' : ''}${land ? ' center--land' : ''}`}>
       <div className="chest" ref={chestRef}>
         <div className="chest__title">{t.weaponChest}</div>
         <div className="chest__grid">
@@ -455,7 +466,7 @@ export function Center({
                 className={`chest__slot${owner ? ' is-taken' : ''}`}
                 title={`${weaponName(w, lang)} ${d.near}/${d.far}: ${weaponText(w, lang)}`}
               >
-                <Sprite name={w} scale={mobile ? 2 : 3} />
+                <Sprite name={w} scale={small ? 2 : 3} />
                 <span className="chest__dmg">
                   {d.near}/{d.far}
                 </span>
@@ -472,7 +483,7 @@ export function Center({
       </div>
       <div className="center__col">
         <div className={`die${rolling ? ' is-hidden' : ''}`} ref={dieRef} title={t.weaponDie}>
-          {roll ? <Sprite name={roll.weapon} scale={mobile ? 2 : 3} /> : <span className="die__q">?</span>}
+          {roll ? <Sprite name={roll.weapon} scale={small ? 2 : 3} /> : <span className="die__q">?</span>}
         </div>
         <div className="die__caption">{roll ? `${s.players[roll.player].name}` : t.weaponDie}</div>
         <div className="piles">
@@ -500,7 +511,7 @@ export function Center({
 // ------------------------------------------------------------------ registro
 
 /** El registro del motor trae emojis; en la crónica se muestran solo las palabras. */
-const cleanLog = (text: string) =>
+export const cleanLog = (text: string) =>
   text
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
     .replace(/\s{2,}/g, ' ')

@@ -450,6 +450,28 @@ export const T = {
     playerDefault: (n: number) => `Jugador ${n}`,
     guestDefault: 'Invitado',
 
+    // Menú (la mano de inicio) y "Ajustar"
+    menuHandAria: 'Menú principal',
+    menuFighters: (n: number) => `${n} luchadores`,
+    menuAdjust: 'Ajustar',
+    menuDeck: (n: number) => `Mazo de ${n} cartas`,
+    menuPlayTag: 'Jugar ya',
+    menuPlayText: (bots: number, humans: number) =>
+      humans > 1 ? `${humans} jugadores comparten esta pantalla.` : bots === 1 ? 'Tú contra 1 bot, en esta pantalla.' : `Tú contra ${bots} bots, en esta pantalla.`,
+    menuOnlineTag: 'Con amigos',
+    menuOnlineText: 'Crea una sala y comparte el link.',
+    menuLearnTag: 'Aprender',
+    menuLearnText: 'Una partida guiada, paso a paso.',
+    menuCardsTag: 'Cartas',
+    menuCardsText: 'Todas las cartas y cuánto ganan.',
+    menuArtTag: 'Galería',
+    menuArtText: 'Luchadores, armas y naipes.',
+    compendiumShort: 'Compendio',
+    menuMusic: 'Música',
+    menuMusicOn: 'Silenciar música',
+    menuSfx: 'Efectos de sonido',
+    prepTitle: 'Preparar la riña',
+
     // Lobby
     onlineRoom: 'Sala online',
     openingRoom: 'Abriendo la sala…',
@@ -550,6 +572,7 @@ export const T = {
     sfxOnTitle: 'Silenciar efectos',
     sfxOffTitle: 'Activar efectos',
     skipHint: 'Espacio / toque: saltar animación',
+    skipHintTouch: 'Toca para saltar la animación',
     chronicle: 'Crónica',
     close: 'Cerrar',
     weaponChest: 'Cofre de Armas',
@@ -765,6 +788,28 @@ export const T = {
     playerDefault: (n: number) => `Player ${n}`,
     guestDefault: 'Guest',
 
+    // Menu (the opening hand) and "Adjust"
+    menuHandAria: 'Main menu',
+    menuFighters: (n: number) => `${n} fighters`,
+    menuAdjust: 'Adjust',
+    menuDeck: (n: number) => `Deck of ${n} cards`,
+    menuPlayTag: 'Play now',
+    menuPlayText: (bots: number, humans: number) =>
+      humans > 1 ? `${humans} players share this screen.` : bots === 1 ? 'You against 1 bot, on this screen.' : `You against ${bots} bots, on this screen.`,
+    menuOnlineTag: 'With friends',
+    menuOnlineText: 'Open a room and share the link.',
+    menuLearnTag: 'Learn',
+    menuLearnText: 'A guided game, step by step.',
+    menuCardsTag: 'Cards',
+    menuCardsText: 'Every card and how often it wins.',
+    menuArtTag: 'Gallery',
+    menuArtText: 'Fighters, weapons and cards.',
+    compendiumShort: 'Compendium',
+    menuMusic: 'Music',
+    menuMusicOn: 'Mute music',
+    menuSfx: 'Sound effects',
+    prepTitle: 'Set up the brawl',
+
     // Lobby
     onlineRoom: 'Online Room',
     openingRoom: 'Opening room…',
@@ -865,6 +910,7 @@ export const T = {
     sfxOnTitle: 'Mute sound effects',
     sfxOffTitle: 'Unmute sound effects',
     skipHint: 'Space / tap: skip animation',
+    skipHintTouch: 'Tap to skip the animation',
     chronicle: 'Log',
     close: 'Close',
     weaponChest: 'Weapon Chest',

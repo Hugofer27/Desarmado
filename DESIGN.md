@@ -92,7 +92,9 @@ components:
 
 Una riña de taberna de noche, en pixel art a escala 3 (1 píxel del arte = 3 px en pantalla). La mesa redonda de tablones, vista desde arriba, ocupa el centro: el Cofre de Armas y el Dado están sobre ella y los luchadores se sientan en el borde, porque el círculo de asientos es la regla de proximidad del juego. Todo lo demás (paneles, botones, naipes, registro) son objetos de esa taberna: madera, pergamino, oro y piedra.
 
-El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píxel en un canvas (`src/ui/Scene.tsx`) con tramado Bayer, nunca con degradados suaves. El arte de personajes, armas y cartas es texto en `src/ui/pixel/sprites.ts` y se convierte en imagen al vuelo (`src/ui/pixel/Sprite.tsx`). No hay archivos de imagen ni de audio.
+El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píxel en un canvas (`src/ui/Scene.tsx`) con tramado Bayer, nunca con degradados suaves. El arte de personajes, armas y cartas es texto en `src/ui/pixel/sprites.ts` y se convierte en imagen al vuelo (`src/ui/pixel/Sprite.tsx`). No hay archivos de audio.
+
+Los únicos archivos de imagen son los íconos de la app, `public/icon-192.png` y `public/icon-512.png`: un naipe de Ataque de 32 × 32 píxeles con el sprite `espada`, generado desde `sprites.ts` por `src/tools/icons.ts` (`npm run icons`). No se dibujan a mano: si cambia el sprite, se vuelven a generar.
 
 ## Colors
 
@@ -107,6 +109,7 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 
 - **Alegreya** (display, negrita 700/800): nombres de cartas, botones, títulos, carteles de turno y números de daño. Estilo medieval/pergamino con alta legibilidad y sombra dura de 2–4 px en `outline`.
 - **Alegreya Sans** (texto, 400/500/700): todo lo que se lee de corrido: texto de cartas, crónica, ayudas y Compendio. 16 px base, 13 px en cartas, nunca menos de 11 px.
+- En el teléfono acostado la escala baja un escalón: nombres de rivales 13 px, nombre de naipe en la mano 13 px, texto de naipe 11 px, crónica de una línea 12 px y etiqueta de estado o de tipo 10 px (solo junto a un ícono). En el menú, los naipes escalan su texto con su alto (`--ch`): nombre al 8,2 %, etiqueta al 6 %.
 - El texto claro sobre madera o noche lleva sombra de 1–2 px en `outline` para no perderse sobre el tramado.
 
 ## Layout
@@ -116,7 +119,23 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 - Tu tablero: maldiciones a la izquierda, tu luchador con corazones y arma al centro, bendiciones a la derecha. La mano en abanico debajo usa solo el ancho libre entre los bordes y la columna de botones.
 - Arriba a la derecha, siempre visibles: Cinemático/Rápido, música y efectos.
 - Una franja superior muestra Inicio, Dado, Robo, Carta, Ataque y Cierre. El paso actual usa oro. La defensa se señala en celeste durante el ataque.
-- Solo escritorio (1280 px o más). Móvil está fuera de alcance.
+- La partida tiene tres disposiciones (`GameScreen.tsx`): escritorio; vertical (`isMobile`, ancho ≤ 820 px, columna de v0.4.2) y acostado (`isLand`, alto ≤ 540 px y más ancho que alto).
+
+### Menú: la mano de inicio
+
+- El inicio (`Setup.tsx`) es una mano de cinco naipes sobre el borde de la mesa (`Scene` con `variant="menu"`): Cómo jugar (bendición), Jugar online (evento), **¡A la riña!** (ataque, al centro, nace levantado con contorno dorado), Compendio (misterio) y Ver arte (armadura). Cada naipe es un botón con nombre, sprite, etiqueta corta y una frase.
+- Arriba: la placa DESARMADO, el lema y la ficha "N luchadores · Ajustar", que abre "Preparar la riña" (el formulario de antes). A la derecha de la placa, el mazo: tres dorsos apilados con el total de cartas.
+- Esquinas: idioma y © a la izquierda; música, efectos y redes a la derecha.
+- El abanico se mide con `--ch` (alto del naipe), `--cw` (0,71 × alto), `--spread`, `--tilt` 4,5° y `--drop`. Acostado: 47vh. Escritorio: hasta 330 px; pantallas de 800 × 1100 o más: hasta 480 px con sprites a 5×. Vertical: el naipe central grande y los otros cuatro en fila abajo, sin frase.
+- Al jugar se pide pantalla completa y horizontal en teléfonos táctiles (`fullscreen.ts`). En iPhone solo funciona agregando el juego a inicio (`public/manifest.webmanifest`, `display: fullscreen`).
+
+### Partida en el teléfono acostado: mesa en arco
+
+- La mesa (`Scene` con `variant="arco"`) es media elipse que nace abajo. Los rivales se sientan en su borde: los cercanos en las puntas y los lejanos enfrente, arriba. Con 5 o 6 jugadores el arco se abre (radio 46 %) y los vecinos del de enfrente bajan un poco. Ninguna ficha pasa el borde ni la muesca (`--safe-l` / `--safe-r`).
+- Ficha de rival compacta: retrato 36 px, nombre, cercano/lejano, corazones, armadura, cartas en mano y arma (solo ícono y daño). Los estados van en una columna a la derecha, sin nombre, para que la ficha no crezca. La ficha de quien juega o decide queda encima. En pantallas de 375 px de alto o menos las fichas se reducen al 88 %; es la única escala no entera y se acepta solo ahí.
+- Arriba, una franja: Menú, fases, Crónica, Cine/Rápido, música, efectos y ayuda. Debajo, el aviso del turno.
+- Abajo a la izquierda, tu ficha. Debajo, tu mano asomando 74 px (naipes de 112 × 160 px) a todo el ancho hasta la columna de botones. El naipe que tocas sube entero y se corre a la derecha de tu ficha para no taparla.
+- Abajo a la derecha (ancho `min(176px, 22vw)`): la última línea de la crónica sobre pergamino (al tocarla se abre la crónica como panel lateral) y los botones de acción, bajo el pulgar.
 
 ## Elevation & Depth
 
@@ -134,6 +153,8 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 
 - **Naipe**: pergamino con marco doble del color del tipo, cinta del nombre en el tono oscuro, recuadro de arte tramado con el sprite 16×16 a escala 4, etiqueta de tipo y texto. Estados: jugable (contorno verde), defensa posible (contorno celeste que parpadea), elegido (contorno dorado y elevado), no disponible (oscurecido), a descartar (cruz roja).
 - **Asiento rival**: retrato 16×16 del luchador en un marco del color del asiento, nombre, cercano/lejano, corazones, escuditos de armadura, arma con daño cercano/lejano, cartas en mano y maldiciones a la izquierda / bendiciones a la derecha. Bandera "Turno" o "Decide".
+- **Naipe de menú** (`.menu-card`): el mismo naipe, como botón. Al pasar el mouse o con foco de teclado sube; el central nace levantado. Se reparten de a uno al abrir (sin animación con `prefers-reduced-motion`).
+- **Mazo**: dorsos de damero de madera con marco dorado y sombra dura; en el menú, tres apilados y desplazados 3 px.
 - **Corazones**: uno por PV hasta 15; dorados por encima de la vida inicial; laten si quedan 3 o menos.
 - **Cofre de Armas**: 6 casillas con el sprite del arma y su daño; si alguien la tiene, la silueta se oscurece y aparece su nombre con su color.
 - **Descarte**: la pila de la mesa y el botón junto a las fases abren el mismo panel con las cartas actuales y sus efectos de la más reciente a la más antigua.
@@ -149,5 +170,6 @@ El fondo (suelo de losas, mesa, luz de vela y antorchas) se dibuja píxel a píx
 - Do: usar Alegreya para títulos y botones y Alegreya Sans para todo lo que se lee de corrido.
 - Don't: emojis o caracteres Unicode como íconos; cada ícono es un sprite.
 - Don't: bordes redondeados, degradados suaves, vidrio o desenfoque.
-- Don't: animaciones que bloqueen el juego sin poder saltarlas (Espacio) o acortarlas (Rápido).
+- Don't: animaciones que bloqueen el juego sin poder saltarlas (Espacio o un toque) o acortarlas (Rápido).
+- Don't: agregar algo a la mesa sin revisarlo acostado en 844 × 390 y en 740 × 360 con 6 jugadores.
 - Don't: copiar arte, personajes o nombres de otros juegos.

@@ -3591,7 +3591,7 @@ select {
     padding: 5px 8px 6px;
   }
   .game--mobile .topbar__turn {
-    font-size: 16px;
+    display: none; /* el turno ya está en la crónica y la franja de fases; los botones lo tapaban */
   }
   .game--mobile .topbar__room {
     font-size: 14px;
@@ -4511,5 +4511,999 @@ select {
   .setup__links {
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* ================================================================ inicio: la mano de inicio */
+/* El menú es la primera mano del jugador: cinco naipes en abanico bajo el borde de la mesa
+   (Scene variant="menu"). El del centro, ¡A la riña!, nace levantado y se juega con un toque.
+   Medidas base: teléfono acostado. Más abajo, escritorio y teléfono vertical. */
+
+.menu {
+  --ch: 47vh; /* alto del naipe */
+  --cw: calc(var(--ch) * 0.71);
+  --spread: calc(var(--cw) * 0.9); /* distancia entre naipes */
+  --tilt: 4.5deg; /* giro por posición */
+  --drop: 1vh; /* caída por posición al cuadrado */
+  --raise: 5vh; /* cuánto sube el del centro */
+  --base: 6vh; /* aire bajo la mano */
+  --art: 48px; /* sprite del naipe: 16 px × 3 */
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+}
+.menu__head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.menu__head .hero-plaque {
+  width: 68vh;
+  max-width: 62vw;
+  margin: 0;
+}
+.menu__head .hero-plaque__title {
+  font-size: 8.6vh;
+  letter-spacing: 0.1em;
+}
+.menu__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: center;
+  text-shadow:
+    2px 2px 0 var(--outline),
+    -1px -1px 0 var(--outline);
+}
+.menu__adjust {
+  margin-top: 2px;
+  border: 0;
+  cursor: pointer;
+  padding: 3px 10px 4px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--wood-lo);
+  box-shadow:
+    0 0 0 var(--u) var(--outline),
+    inset 0 calc(var(--u) * -1) 0 0 rgb(0 0 0 / 0.35);
+}
+.menu__adjust span {
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.menu__adjust:hover {
+  background: var(--wood);
+}
+
+/* Esquinas: idioma y aviso a la izquierda; sonido y redes a la derecha. */
+.menu__corner {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.menu__corner--l {
+  left: max(10px, env(safe-area-inset-left));
+  align-items: flex-start;
+}
+.menu__corner--r {
+  right: max(10px, env(safe-area-inset-right));
+  align-items: flex-end;
+}
+.menu__legal {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 var(--outline);
+}
+.menu__sound {
+  display: flex;
+  gap: 6px;
+}
+.menu__sound .hud__btn {
+  padding: 4px 6px;
+}
+.menu__social {
+  display: flex;
+  gap: 8px;
+}
+.menu__social a {
+  display: block;
+  line-height: 0;
+  opacity: 0.85;
+  transition:
+    transform 120ms,
+    opacity 120ms;
+}
+.menu__social a:hover,
+.menu__social a:focus-visible {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+/* Mazo boca abajo sobre la mesa, a la derecha de la placa: tres dorsos apilados. */
+.menu__deck {
+  --dw: calc(var(--cw) * 0.48);
+  --dh: calc(var(--ch) * 0.48);
+  position: absolute;
+  z-index: 1;
+  top: 4vh;
+  left: calc(50% + 40vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  rotate: -6deg;
+  pointer-events: none;
+}
+.menu__deck-pile {
+  position: relative;
+  width: var(--dw);
+  height: var(--dh);
+}
+.menu__deck-pile i {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(#9a5a2c 0 25%, #6b4126 0 50%) 0 0 / 6px 6px;
+  box-shadow:
+    0 0 0 var(--u) var(--outline),
+    inset 0 0 0 var(--u) #4f2a14,
+    inset 0 0 0 calc(var(--u) * 2) #b07a1e;
+}
+.menu__deck-pile i:nth-child(1) {
+  translate: 6px 6px;
+  filter: brightness(0.6);
+}
+.menu__deck-pile i:nth-child(2) {
+  translate: 3px 3px;
+  filter: brightness(0.8);
+}
+.menu__deck-num {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--outline);
+}
+
+/* La mano */
+.menu__hand {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.menu-card.card {
+  position: absolute;
+  left: 50%;
+  bottom: var(--base);
+  width: var(--cw);
+  height: var(--ch);
+  padding: calc(var(--ch) * 0.035) calc(var(--ch) * 0.04) calc(var(--ch) * 0.04);
+  border: 0;
+  font: inherit;
+  translate: calc(-50% + var(--k) * var(--spread)) calc(var(--k2) * var(--drop) - var(--lift, 0px));
+  rotate: calc(var(--k) * var(--tilt));
+  transform-origin: 50% 100%;
+  transition:
+    translate 160ms var(--ease-out),
+    rotate 160ms var(--ease-out),
+    filter 120ms;
+  animation: menu-deal 460ms var(--ease-out) backwards;
+  animation-delay: calc(var(--n) * 70ms + 100ms);
+}
+.menu-card .card__name {
+  width: calc(100% + var(--ch) * 0.08);
+  font-size: calc(var(--ch) * 0.082);
+}
+.menu-card .card__art {
+  height: 30%;
+  margin-top: calc(var(--ch) * 0.035);
+}
+.menu-card .card__art .sprite {
+  width: var(--art);
+  height: var(--art);
+}
+.menu-card .card__type {
+  font-size: calc(var(--ch) * 0.06);
+  margin-top: calc(var(--ch) * -0.045);
+}
+.menu-card .card__text {
+  font-size: calc(var(--ch) * 0.066);
+  line-height: 1.15;
+}
+.menu-card.is-main {
+  --lift: var(--raise);
+  z-index: 5;
+}
+.menu-card:hover,
+.menu-card:focus-visible {
+  --lift: calc(var(--ch) * 0.09);
+  rotate: calc(var(--k) * var(--tilt) * 0.5);
+  z-index: 6;
+}
+.menu-card.is-main:hover,
+.menu-card.is-main:focus-visible {
+  --lift: calc(var(--raise) + var(--ch) * 0.05);
+}
+.menu-card:focus-visible {
+  outline: var(--u) solid var(--ink);
+  outline-offset: var(--u);
+}
+.menu-card:active {
+  filter: brightness(1.15);
+}
+@keyframes menu-deal {
+  from {
+    transform: translate(30vw, -60vh) rotate(24deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-card.card {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Escritorio y tabletas: naipes grandes y placa ancha. */
+@media (min-height: 541px) and (min-width: 700px) {
+  .menu {
+    --ch: min(330px, 41vh);
+    --art: 64px;
+    --drop: 7px;
+    --raise: 28px;
+    --base: 4vh;
+    padding-top: max(18px, 3vh);
+  }
+  .menu__head {
+    gap: 8px;
+  }
+  .menu__head .hero-plaque {
+    width: min(460px, 44vh);
+  }
+  .menu__head .hero-plaque__title {
+    font-size: min(56px, 5.4vh);
+  }
+  .menu__sub {
+    font-size: 17px;
+  }
+  .menu__adjust {
+    font-size: 16px;
+    padding: 4px 12px 5px;
+  }
+  .menu__corner {
+    top: 14px;
+  }
+  .menu__corner--l {
+    left: 16px;
+  }
+  .menu__corner--r {
+    right: 16px;
+  }
+  .menu__legal {
+    font-size: 14px;
+    color: var(--ink-dim);
+  }
+  .menu__deck {
+    --dw: calc(var(--cw) * 0.42);
+    --dh: calc(var(--ch) * 0.42);
+    top: max(24px, 3vh);
+    left: calc(50% + min(250px, 25vh));
+  }
+}
+
+/* Pantalla grande: naipes más altos y sprites a 5×, para que la mano llene la mesa. */
+@media (min-height: 800px) and (min-width: 1100px) {
+  .menu {
+    --ch: min(480px, 46vh, 26vw);
+    --art: 80px;
+  }
+  .menu__head .hero-plaque {
+    width: min(560px, 46vh);
+  }
+  .menu__head .hero-plaque__title {
+    font-size: min(68px, 5.6vh);
+  }
+}
+
+/* Teléfono vertical: el naipe de jugar grande al centro y los otros cuatro en fila abajo. */
+@media (orientation: portrait) and (max-width: 699px) {
+  .menu {
+    --cw: 23vw;
+    --ch: 28vw;
+    --row: 23.5vw;
+    --base: max(30px, env(safe-area-inset-bottom));
+    padding-top: max(50px, env(safe-area-inset-top));
+  }
+  /* Sonido y redes en una sola fila; el aviso baja al pie, bajo la mano. */
+  .menu__corner--r {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .menu__legal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    font-size: 11px;
+    text-align: center;
+  }
+  .menu__head .hero-plaque {
+    width: 84vw;
+    max-width: 380px;
+  }
+  .menu__head .hero-plaque__title {
+    font-size: 9.4vw;
+  }
+  .menu__sub {
+    font-size: 14px;
+  }
+  .menu__deck {
+    --dw: 14vw;
+    --dh: 20vw;
+    top: calc(27vh - 12vw);
+    left: auto;
+    right: 6vw;
+    gap: 8px;
+  }
+  .menu-card.card {
+    translate: calc(-50% + var(--p) * var(--row)) calc(0px - var(--lift, 0px));
+    rotate: calc(var(--p) * 2deg);
+  }
+  .menu-card .card__text {
+    display: none;
+  }
+  .menu-card .card__art {
+    flex: 1;
+    height: auto;
+    margin-bottom: calc(var(--ch) * 0.1);
+  }
+  .menu-card .card__name {
+    font-size: calc(var(--ch) * 0.12);
+  }
+  .menu-card .card__type {
+    font-size: calc(var(--ch) * 0.09);
+  }
+  .menu-card.is-main {
+    --cw: 60vw;
+    --ch: 86vw;
+    --art: 64px;
+    --lift: 0px;
+    bottom: calc(var(--base) + 28vw + 18px);
+    rotate: 0deg;
+  }
+  .menu-card.is-main .card__art {
+    flex: none;
+    height: 30%;
+    margin-bottom: 0;
+  }
+  .menu-card.is-main .card__text {
+    display: flex;
+  }
+  .menu-card.is-main .card__name {
+    font-size: calc(var(--ch) * 0.082);
+  }
+  .menu-card.is-main .card__type {
+    font-size: calc(var(--ch) * 0.06);
+  }
+  .menu-card:hover,
+  .menu-card:focus-visible {
+    --lift: 8px;
+    rotate: 0deg;
+  }
+  .menu-card.is-main:hover,
+  .menu-card.is-main:focus-visible {
+    --lift: 6px;
+  }
+}
+
+/* "Preparar la riña": título sobre el formulario de ajustes. */
+.setup__title {
+  margin: 4px 0 2px;
+}
+
+/* ================================================================ partida: teléfono acostado */
+/* Mesa en arco (GameScreen con isLand): se ve la mitad lejana de la mesa y los rivales se sientan
+   en su borde: los vecinos (cercanos) en las puntas, junto a ti, y los lejanos arriba. Tu ficha
+   abajo a la izquierda, tu mano asomando al centro y los botones bajo el pulgar derecho.
+   Medidas pensadas para 740-932 × 360-430 px. */
+
+.game--land {
+  --land-act-w: min(176px, 22vw);
+  --land-plate-w: 196px; /* ancho de tu ficha + aire, medido desde el borde de la mano */
+  display: block;
+  height: 100dvh;
+  overflow: hidden;
+  --safe-l: max(8px, env(safe-area-inset-left));
+  --safe-r: max(8px, env(safe-area-inset-right));
+  --land-card-w: 112px;
+  --land-card-h: 160px;
+  --land-peek: 74px; /* cuánto asoma cada naipe de la mano */
+}
+.game--land .arena {
+  position: absolute;
+  inset: 0;
+}
+
+/* Franja de arriba: Menú, fases del turno y controles en una fila. */
+.land-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(5px, env(safe-area-inset-top)) var(--safe-r) 0 var(--safe-l);
+}
+.game--land .topbar,
+.game--land .hud {
+  position: static;
+  flex: none;
+  gap: 5px;
+}
+.game--land .topbar .btn--small {
+  font-size: 14px;
+  padding: 5px 9px 6px;
+}
+.game--land .topbar__turn {
+  display: none;
+}
+.game--land .topbar__room {
+  font-size: 13px;
+}
+.game--land .turn-track {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  max-width: 470px;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.game--land .turn-track__discard {
+  display: none;
+}
+.game--land .turn-steps li {
+  min-height: 22px;
+  padding: 3px 2px;
+  font-size: 13px;
+}
+.game--land .hud__btn {
+  padding: 4px 6px;
+}
+.game--land .hud__btn--text {
+  font-size: 13px;
+  padding: 4px 7px;
+}
+.game--land .seg--hud button {
+  padding: 4px 6px;
+}
+.game--land .skiphint {
+  top: 42px;
+  right: var(--safe-r);
+  font-size: 12px;
+  padding: 3px 8px;
+}
+
+/* Rivales: ficha compacta sobre el arco. */
+.seat--land {
+  width: max-content;
+  min-width: 164px;
+  padding: 4px 7px 5px 5px;
+  gap: 6px;
+}
+.seat--land::before,
+.seat--land::after {
+  display: none;
+}
+.seat--land .seat__figure {
+  width: 36px;
+  height: 36px;
+}
+.seat--land .seat__top {
+  gap: 5px;
+}
+.seat--land .seat__name {
+  font-size: 13px;
+}
+.seat--land .prox {
+  font-size: 11px;
+  padding: 2px 5px 3px;
+  letter-spacing: 0.5px;
+  box-shadow:
+    inset 0 0 0 2px currentColor,
+    0 0 0 2px var(--outline);
+}
+.seat--land .seat__body {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1px 6px;
+}
+.seat--land .seat__top {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+.seat--land .seat__vitals {
+  grid-column: 1;
+  grid-row: 2;
+}
+.seat--land .seat__row {
+  grid-column: 2;
+  grid-row: 2;
+}
+.seat--land .seat__out {
+  grid-column: 1 / -1;
+}
+.seat--land .weapon__name {
+  display: none;
+}
+.seat--land .seat__vitals {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.seat--land .seat__row {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.seat--land .weapon {
+  font-size: 12px;
+  padding: 0 5px 0 2px;
+}
+.seat--land .handcount {
+  font-size: 13px;
+}
+.seat--land .seat__flag {
+  top: -11px;
+  right: 6px;
+  font-size: 12px;
+  padding: 1px 6px 2px;
+}
+/* Estados en una columna a la derecha: la ficha no crece hacia arriba ni hacia abajo
+   (arriba está el aviso y abajo el cofre). */
+.seat--land .seat__statuses {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  align-content: center;
+  gap: 2px;
+}
+.seat--land .seat__statuses .statuses {
+  display: contents;
+}
+.seat--land .status {
+  font-size: 10px;
+  padding: 0 4px 0 1px;
+}
+.seat--land .status__name {
+  display: none;
+}
+.seat--land .seat__reveal {
+  display: none;
+}
+
+/* La ficha de quien juega o decide queda encima de sus vecinas, con su etiqueta a la vista. */
+.seat--land.is-active,
+.seat--land.is-deciding {
+  z-index: 3;
+}
+
+/* Teléfonos de 360 de alto: con 6 jugadores las fichas no caben a tamaño completo. */
+@media (max-height: 375px) {
+  .seat--land {
+    scale: 0.88;
+  }
+}
+
+/* Centro: cofre de armas, dado y mazos, más chicos. */
+.center--land {
+  top: 49%;
+  gap: 10px;
+}
+.center--land .chest {
+  padding: 5px 7px 6px;
+}
+.center--land .chest::before,
+.center--land .chest::after {
+  display: none;
+}
+.center--land .chest__title {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.center--land .chest__grid {
+  grid-template-columns: repeat(3, 40px);
+  gap: 3px;
+}
+.center--land .chest__slot {
+  height: 40px;
+}
+.center--land .chest__slot .sprite {
+  width: 24px;
+  height: 24px;
+}
+.center--land .chest__dmg {
+  font-size: 12px;
+}
+.center--land .chest__owner {
+  font-size: 9px;
+  max-width: 40px;
+  top: -5px;
+}
+.center--land .chest__legend {
+  display: none;
+}
+.center--land .center__col {
+  gap: 4px;
+}
+.center--land .die {
+  width: 42px;
+  height: 42px;
+}
+.center--land .die__q {
+  font-size: 26px;
+}
+.center--land .die__caption {
+  font-size: 11px;
+  max-width: 70px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.center--land .piles {
+  gap: 8px;
+}
+.center--land .pile {
+  font-size: 14px;
+}
+.center--land .pile__stack {
+  width: 20px;
+  height: 27px;
+}
+
+/* Zona de abajo: capa sobre la mesa que solo atrapa toques en sus piezas. */
+.game--land .bottom {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  pointer-events: none;
+}
+.game--land .bottom > * {
+  pointer-events: auto;
+}
+
+/* Tu ficha, abajo a la izquierda, justo encima de la mano para que la mano use todo el ancho. */
+.game--land .myboard-wrap {
+  top: auto;
+  bottom: calc(var(--land-peek) + 8px);
+  left: var(--safe-l);
+  max-width: calc(var(--land-plate-w) - 6px);
+  transform: none;
+}
+.myboard--land .weapon__name {
+  display: none;
+}
+.myboard--land .status__name {
+  display: none;
+}
+.myboard--land {
+  display: block;
+}
+.myboard--land .myboard__main {
+  padding: 5px 10px 5px 6px;
+  gap: 8px;
+}
+.myboard--land .myboard__main::before,
+.myboard--land .myboard__main::after {
+  display: none;
+}
+.myboard--land .myboard__figure {
+  width: 44px;
+  height: 44px;
+}
+.myboard--land .myboard__figure .sprite {
+  width: 36px;
+  height: 36px;
+}
+.myboard--land .myboard__info {
+  gap: 2px;
+  min-width: 0;
+  max-width: 96px;
+}
+.myboard--land .myboard__name {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.myboard--land .weapon {
+  font-size: 12px;
+}
+
+/* Última línea de la crónica, sobre los botones; al tocarla se abre la crónica entera. */
+.game--land .ticker {
+  position: relative;
+  width: 100%;
+  border: 0;
+  padding: 4px 9px 5px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--ink-dark);
+  background: var(--parch);
+  box-shadow:
+    0 0 0 2px var(--outline),
+    inset 0 -2px 0 0 var(--parch-lo);
+  cursor: pointer;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* La mano: naipes que asoman desde abajo; el elegido (o bajo el dedo) sube entero. */
+.hand--land {
+  position: absolute;
+  left: calc(var(--safe-l) + 4px);
+  right: calc(var(--safe-r) + var(--land-act-w) + 10px);
+  bottom: 0;
+  height: 0;
+  pointer-events: none;
+}
+.hand--land {
+  container-type: inline-size; /* 50cqw = mitad de la mano, para medir desde su borde izquierdo */
+}
+.hand--land .hand__slot {
+  left: 0;
+  bottom: calc(var(--land-peek) - var(--land-card-h));
+  transform: translateX(calc(50cqw + var(--x) - var(--land-card-w) / 2)) translateY(var(--y)) rotate(var(--rot));
+  pointer-events: auto;
+}
+.hand--land .card {
+  width: var(--land-card-w);
+  height: var(--land-card-h);
+  padding: 5px 6px 6px;
+}
+.hand--land .card__name {
+  width: calc(100% + 12px);
+  font-size: 13px;
+  padding: 3px 4px 4px 5px;
+  text-align: left; /* en el abanico se lee la esquina, como en una mano de verdad */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hand--land .hand__slot:hover .card__name,
+.hand--land .hand__slot.is-selected .card__name {
+  text-align: center;
+}
+.hand--land .card__art {
+  height: 50px;
+  margin-top: 5px;
+}
+.hand--land .card__art .sprite {
+  width: 40px;
+  height: 40px;
+}
+.hand--land .card__type {
+  font-size: 10px;
+  margin-top: -7px;
+}
+.hand--land .card__text {
+  font-size: 11px;
+  line-height: 1.15;
+}
+/* El naipe que sube se corre a la derecha de tu ficha para no taparla
+   (hay cartas que te eligen a ti como blanco). */
+.hand--land .hand__slot:hover,
+.hand--land .hand__slot.is-selected {
+  transform: translateX(max(calc(50cqw + var(--x) - var(--land-card-w) / 2), var(--land-plate-w)))
+    translateY(calc(var(--land-peek) - var(--land-card-h) - 10px)) rotate(0deg) scale(1.06);
+}
+.hand--land .hand__empty {
+  bottom: 18px;
+}
+
+/* Botones bajo el pulgar derecho. */
+.game--land .actions {
+  right: var(--safe-r);
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: var(--land-act-w);
+  align-items: stretch;
+  gap: 6px;
+}
+.game--land .actions .btn {
+  justify-content: center;
+  min-height: 42px;
+  font-size: 17px;
+  padding: 7px 10px 9px;
+}
+.game--land .actions .btn small {
+  font-size: 12px;
+}
+.game--land .actions .btn--end {
+  font-size: 18px;
+}
+
+/* Indicación de la fase: bajo la franja de arriba, lejos de la mano y de los dedos. */
+.game--land .banner {
+  top: calc(max(5px, env(safe-area-inset-top)) + 36px);
+  bottom: auto;
+  max-width: min(540px, calc(100% - 24px));
+  width: max-content;
+  padding: 3px 12px 4px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+/* Crónica: pergamino que entra desde la derecha. */
+.game--land .side {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(46vw, 340px);
+  z-index: 450;
+  padding: 8px var(--safe-r) 8px 8px;
+  transform: translateX(105%);
+  transition: transform 220ms var(--ease-out);
+  pointer-events: none;
+}
+.game--land .side.is-open {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.game--land .scroll__title {
+  font-size: 24px;
+}
+
+/* Avisos y elecciones a la medida de una pantalla baja. */
+.game--land .defend {
+  min-width: 0;
+  width: min(360px, 46vw);
+  top: 46%;
+  padding: 8px 14px 10px;
+}
+.game--land .defend__title {
+  font-size: 20px;
+  gap: 8px;
+}
+.game--land .defend__dmg {
+  font-size: 30px;
+}
+.game--land .choose-weapon {
+  bottom: calc(var(--land-peek) + 8px);
+  max-width: min(520px, calc(100% - 20px));
+  padding: 8px 12px;
+}
+.game--land .choose-weapon__btn {
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.game--land .choose-discard {
+  max-height: calc(100% - 16px);
+  padding: 8px;
+}
+.game--land .choose-discard .card {
+  width: 112px;
+  height: 160px;
+  padding: 5px 6px 6px;
+}
+.game--land .dev {
+  top: 42px;
+  left: var(--safe-l);
+  width: min(260px, 34vw);
+  max-height: calc(100% - 140px);
+  overflow-y: auto;
+}
+.game--land .dev--closed {
+  width: auto;
+  max-height: none;
+  overflow: visible;
+}
+.game--land .dev--closed .btn--small {
+  font-size: 13px;
+  padding: 4px 7px;
+}
+.game--land .tutorial-bar {
+  top: 42px;
+  bottom: auto;
+  max-width: min(520px, calc(100% - 20px));
+  padding: 6px 12px 8px;
+}
+.game--land .tutorial-bar__body {
+  font-size: 13px;
+}
+
+/* "Preparar la riña" en el teléfono acostado: dos columnas y todo más apretado. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .setup {
+    padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+    place-items: start center;
+  }
+  .setup__panel {
+    width: min(920px, 100%);
+    padding: 10px 18px 12px;
+    gap: 8px;
+  }
+  .setup__lang {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    margin: 0;
+  }
+  .setup__title {
+    font-size: 30px;
+  }
+  .setup__cols {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 22px;
+    align-items: start;
+  }
+  .setup__cols,
+  .setup__col {
+    gap: 8px;
+  }
+  .setup__field {
+    flex-direction: row;
+    align-items: center;
+  }
+  .setup__label {
+    font-size: 17px;
+  }
+  .setup__field .seg button {
+    flex: none;
+    padding: 4px 9px;
+  }
+  .setup__seats {
+    gap: 4px;
+  }
+  .setup__seat .sprite {
+    width: 32px;
+    height: 32px;
+  }
+  .setup__seat input {
+    padding: 5px 8px 5px 14px;
+    font-size: 15px;
+  }
+  .setup__hint {
+    font-size: 12px;
+  }
+  .setup__row {
+    flex-direction: row;
+  }
+  .setup__seed {
+    width: 140px;
+  }
+  .setup__go {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .setup__modes .btn--big {
+    font-size: 24px;
+    padding: 8px 14px 10px;
+  }
+  .setup__footer {
+    margin-top: 0;
   }
 }

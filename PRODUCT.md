@@ -8,7 +8,9 @@ web
 
 ## Users
 
-Hugo y Mario, amigos y co-diseñadores del juego de cartas físico "Desarmado". Lo juegan en navegador de PC/laptop, entre ellos (online más adelante) o contra bots, para probar reglas y cartas nuevas. Ambos editan el código con asistentes de IA distintos (Claude, otros).
+Hugo y Mario, amigos y co-diseñadores del juego de cartas físico "Desarmado". Lo juegan en navegador de PC/laptop, entre ellos (online) o contra bots, para probar reglas y cartas nuevas. Ambos editan el código con asistentes de IA distintos (Claude, otros).
+
+Desde la publicidad en TikTok e Instagram llegan también jugadores nuevos, casi siempre en el teléfono: abren el link y quieren pelear contra bots sin configurar nada.
 
 ## Product Purpose
 
@@ -28,7 +30,7 @@ Es el juego propio de dos amigos, con sus reglas exactas (`REGLAS.md`), no un cl
 
 - Stack existente: Vite + React + TypeScript; motor de reglas puro y determinista con semilla.
 - Sin assets externos con licencia dudosa: arte y sonido propios (pixel art hecho a mano, audio sintetizado).
-- Escritorio primero (PC/laptop). Móvil no es objetivo por ahora.
+- Escritorio (PC/laptop) y teléfono. En el teléfono la partida se juega acostado, a pantalla completa; el vertical se mantiene jugable.
 - Animaciones cinemáticas por defecto, con un interruptor siempre visible en pantalla para pasar a modo rápido.
 - Música chiptune encendida por defecto, que se acelera cuando la partida se acerca al final (poca vida, pocos jugadores), con silencio separado para música y efectos.
 

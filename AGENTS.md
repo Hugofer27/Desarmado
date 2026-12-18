@@ -21,6 +21,7 @@ npm test           # tests del motor (obligatorio que pasen antes de entregar)
 npm run typecheck  # errores de TypeScript
 npm run sim        # 300 partidas bot vs bot con estadísticas de balance
 npm run stats      # recalcula el % de victorias de cada carta (src/data/card-stats.json)
+npm run icons      # regenera public/icon-192.png e icon-512.png desde el sprite 'espada'
 npm run sim -- --games 1000 --players 2-6
 npm run build      # versión estática en dist/
 ```
@@ -39,6 +40,7 @@ src/engine/        Motor de reglas. TypeScript puro, sin React ni DOM.
 src/bots/bot.ts    Bot genérico: simula cada jugada posible y elige la mejor.
 src/sim/           Simulador de balance (npm run sim) y estadísticas del Compendio (npm run stats).
 src/data/          card-stats.json: % de victorias por carta, generado por npm run stats.
+src/tools/icons.ts Genera los íconos de public/ desde sprites.ts (npm run icons).
 src/net/room.ts    Juego online: salas con link, anfitrión e invitados (PeerJS).
 src/engine/redact.ts  Vista para invitados: manos ajenas y mazo boca abajo.
 src/ui/            Interfaz React. Solo muestra el estado y manda acciones.
@@ -49,10 +51,13 @@ src/ui/            Interfaz React. Solo muestra el estado y manda acciones.
   fx/FxLayer.tsx   Efectos: proyectiles, números de daño, chispas, carteles, dado.
   audio/audio.ts   Efectos de sonido y música, todo sintetizado (sin archivos).
   settings.ts      Preferencias guardadas: Cinemático/Rápido, música, efectos.
+  Setup.tsx        Inicio: la mano de inicio (cinco naipes) y "Preparar la riña" (ajustes).
+  fullscreen.ts    Pantalla completa y horizontal en teléfonos (al tocar ¡A la riña! o Cómo jugar).
   useMatch.ts      Controlador de partida: local, anfitrión online o invitado online.
   Lobby.tsx        Pantallas de sala online (crear, unirse, esperar).
   Compendium.tsx   Compendio de cartas con su % de victorias.
 tests/             Tests del motor (vitest).
+public/            Ícono (generado desde el sprite 'espada') y manifest para "Agregar a inicio".
 PRODUCT.md         Para qué es el juego y para quién (no visual).
 DESIGN.md          Sistema visual: colores, tipografías, componentes, reglas.
 ```
@@ -103,6 +108,7 @@ Edita `src/engine/weapons.ts` (daño `near`/`far` y rasgos) y la tabla de la sec
 - **Arte**: cada sprite es una lista de filas de texto en `src/ui/pixel/sprites.ts`. Cada letra es un color de `PALETTE`; `.` es transparente. Deja 1 píxel libre en el borde: el contorno oscuro se agrega solo. Las cartas y armas usan como nombre de sprite su mismo `id` (`ataque_simple`, `hacha`…), así que una carta nueva necesita un sprite con su id. En el inicio, "Ver arte" muestra todo junto.
 - **Animaciones**: el motor no sabe de animaciones; solo deja eventos en `state.fx` (tipo `FxKind` en `types.ts`). `fx/director.ts` los reproduce en orden y `GameScreen.tsx` (función `onFx`) decide qué efecto y qué sonido lleva cada uno. Si una carta nueva necesita un efecto propio, agrega un `FxKind` y su caso en `onFx`.
 - **Sonido**: recetas de efectos en `SFX` y canciones en `SONGS` (`audio/audio.ts`). Hay 3 canciones (giga, marcha, vals) que rotan: cada una suena 3 vueltas y pasa a la siguiente. Una canción nueva es un objeto más en `SONGS`, escrito por compases. La música acelera con `audio.setTension(0..1)`.
+- **Teléfono**: la partida tiene tres disposiciones en `GameScreen.tsx`: escritorio, vertical (`isMobile`, ancho ≤ 820) y acostado (`isLand`, alto ≤ 540 y más ancho que alto: mesa en arco, rivales en el borde, mano asomando abajo). Si agregas algo a la mesa, revísalo en 844 × 390.
 - Reglas visuales completas en `DESIGN.md`.
 
 ## Juego online

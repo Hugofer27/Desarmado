@@ -2,14 +2,14 @@
 version: 1
 slug: "src-ui-gamescreen-tsx"
 primary_target: "src/ui/GameScreen.tsx"
-related_targets: ["src/ui/Setup.tsx"]
+related_targets: []
 ---
 
 # Pantalla de partida
 
-Scope: pantalla de partida (mesa, mano, efectos) y pantalla de inicio. Modo: Experience (el jugador está dentro del juego), con controles que deben leerse al instante como en una herramienta.
+Scope: pantalla de partida (mesa, mano, efectos). La pantalla de inicio tiene su propio brief (src/ui/Setup.tsx). Modo: Experience (el jugador está dentro del juego), con controles que deben leerse al instante como en una herramienta.
 
-Audiencia y tarea: Hugo y Mario prueban su juego en PC; quieren espectáculo pero a veces ir rápido. Restricciones: arte y sonido propios, escritorio primero, interruptor Cinemático/Rápido siempre visible, música que se acelera al final.
+Audiencia y tarea: Hugo y Mario prueban su juego en PC; quieren espectáculo pero a veces ir rápido. Desde la publicidad llegan jugadores en el teléfono, que juegan acostado a pantalla completa. Restricciones: arte y sonido propios, escritorio y teléfono en horizontal, interruptor Cinemático/Rápido siempre visible, música que se acelera al final.
 
 ## Direction contract
 
@@ -25,6 +25,20 @@ FORM: Firma: el ataque. El arma del atacante vuela en arco hasta el objetivo; im
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
+## Direction contract: teléfono horizontal
+
+THESIS: En un teléfono acostado ves la mesa desde tu silla: el borde de la mesa es un arco y los rivales se sientan en él, los vecinos (cercanos) en las puntas junto a ti y los lejanos arriba, enfrente. Rechaza la mesa de escritorio encogida, con la crónica comiéndose un tercio de la pantalla.
+
+OWN-WORLD: El mismo de arriba: madera, remaches, pergamino, corazones y naipes de píxel. Asientos compactos en una sola ficha (retrato, nombre, etiqueta CERCANO/LEJANO, vida, arma, cartas en mano).
+
+STORY: Quien juega en el teléfono sabe sin leer quién le queda cerca, toca un naipe de su mano y lo juega con el pulgar derecho, sin buscar nada fuera de pantalla.
+
+FIRST VIEWPORT: Franja arriba: Menú, fases del turno y Rápido/sonido/crónica. Centro: medio óvalo de mesa con los rivales sobre el arco y el Cofre de Armas y el mazo al medio. Abajo a la izquierda tu ficha (retrato, corazones, arma); abajo al centro la mano en abanico asomando, el naipe elegido sube completo; abajo a la derecha, bajo el pulgar, los botones de acción. La crónica se abre como pergamino lateral y su última línea queda a la vista.
+
+FORM: Firma: el arco de asientos, donde la cercanía es posición. Estructura dealt 4 de la lista propia (Mesa en arco), la tirada que lideró la ronda y elegida por Hugo. seed: seed:0547e6cb545e899f
+
+FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+
 ## Unresolved
 
-- Partidas online y móvil fuera de alcance.
+- El teléfono vertical conserva el diseño de columna de v0.4.2; solo el horizontal sigue la mesa en arco.

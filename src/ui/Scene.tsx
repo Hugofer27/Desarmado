@@ -1,6 +1,9 @@
 // Fondo de la taberna dibujado píxel a píxel en un canvas a 1/3 de resolución:
 // suelo de losas, mesa redonda de tablones y luz cálida con tramado (dithering).
 // La mesa se ubica sobre el área de juego para que los asientos queden en su borde.
+// Variantes: 'mesa' (escritorio y vertical: mesa entera con antorchas), 'arco' (teléfono
+// acostado: se ve la mitad lejana de la mesa y los rivales se sientan en su borde) y
+// 'menu' (inicio: el borde de la mesa asoma arriba y la mano queda debajo).
 
 import { useEffect, useRef, type RefObject } from 'react';
 
@@ -46,7 +49,20 @@ function pick(list: [number, number, number][], light: number, x: number, y: num
   return list[i];
 }
 
-export function Scene({ arenaRef }: { arenaRef: RefObject<HTMLElement | null> }) {
+export type SceneVariant = 'mesa' | 'arco' | 'menu';
+
+/** Centro y radios de la mesa, como fracción del ancho y alto del área de juego. */
+function tableShape(variant: SceneVariant, w: number, h: number) {
+  if (variant === 'arco') return { cx: 0.5, cy: 0.74, rx: 0.43, ry: 0.5 };
+  if (variant === 'menu') {
+    // En vertical la mesa es un arco bajo y ancho; acostado o en escritorio, más hondo.
+    if (h > w) return { cx: 0.5, cy: -0.07, rx: 0.8, ry: 0.34 };
+    return { cx: 0.5, cy: -0.2, rx: 0.58, ry: 0.62 };
+  }
+  return { cx: 0.5, cy: 0.55, rx: 0.33, ry: 0.36 };
+}
+
+export function Scene({ arenaRef, variant = 'mesa' }: { arenaRef: RefObject<HTMLElement | null>; variant?: SceneVariant }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -66,15 +82,19 @@ export function Scene({ arenaRef }: { arenaRef: RefObject<HTMLElement | null> })
       const data = img.data;
 
       const r = arena.getBoundingClientRect();
-      const cx = (r.left + r.width * 0.5) / PX;
-      const cy = (r.top + r.height * 0.55) / PX;
-      const rx = (r.width * 0.33) / PX;
-      const ry = (r.height * 0.36) / PX;
-      // antorchas (mismas posiciones que .torch--l/.torch--r en styles.css)
-      const torches = [
-        { x: (r.left + r.width * 0.13) / PX, y: (r.top + r.height * 0.3) / PX },
-        { x: (r.left + r.width * 0.87) / PX, y: (r.top + r.height * 0.3) / PX },
-      ];
+      const shape = tableShape(variant, r.width, r.height);
+      const cx = (r.left + r.width * shape.cx) / PX;
+      const cy = (r.top + r.height * shape.cy) / PX;
+      const rx = (r.width * shape.rx) / PX;
+      const ry = (r.height * shape.ry) / PX;
+      // antorchas (mismas posiciones que .torch--l/.torch--r en styles.css); solo la mesa entera las tiene
+      const torches =
+        variant === 'mesa'
+          ? [
+              { x: (r.left + r.width * 0.13) / PX, y: (r.top + r.height * 0.3) / PX },
+              { x: (r.left + r.width * 0.87) / PX, y: (r.top + r.height * 0.3) / PX },
+            ]
+          : [];
       const tableTop = cy - ry;
 
       for (let y = 0; y < H; y++) {
@@ -145,7 +165,7 @@ export function Scene({ arenaRef }: { arenaRef: RefObject<HTMLElement | null> })
       ro.disconnect();
       window.removeEventListener('resize', draw);
     };
-  }, [arenaRef]);
+  }, [arenaRef, variant]);
 
   return <canvas className="scene" ref={canvasRef} aria-hidden="true" />;
 }
